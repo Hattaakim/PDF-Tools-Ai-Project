@@ -32,6 +32,33 @@
 
 Semua proses dokumen berjalan lokal di perangkat; tidak ada file yang diunggah ke server.
 
+### Pintasan papan ketik
+
+Pembuat PDF dan PDF Sheet meneruskan pintasan papan ketik desktop ke area penyuntingan. Contoh yang paling sering dipakai:
+
+| Pintasan | Pembuat PDF | PDF Sheet |
+| --- | --- | --- |
+| `Ctrl/⌘ + B` | Tebal | Tebal pada sel terpilih |
+| `Ctrl/⌘ + I` | Miring | Miring pada sel terpilih |
+| `Ctrl/⌘ + U` | Garis bawah | — |
+| `Ctrl/⌘ + Shift + X` | Coret teks | — |
+| `Ctrl/⌘ + Shift + 7/8` | Daftar bernomor / poin | — |
+| `Ctrl/⌘ + Shift + L/E/R/J` | Rata kiri / tengah / kanan / justify | — |
+| `Ctrl/⌘ + Z` / `Ctrl/⌘ + Y` | Urungkan / ulangi bawaan browser | Urungkan / ulangi |
+| `Ctrl/⌘ + S` | — | Buka pratinjau PDF |
+| `Ctrl/⌘ + /` | Buka dokumentasi pintasan | Buka dokumentasi pintasan |
+
+Dokumentasi pintasan di dalam aplikasi dibuat dari registri yang sama dengan penanganan tombolnya, sehingga label `Ctrl`/`⌘` menyesuaikan platform dan daftar tidak mudah basi. Buka lewat tombol **⌨** di toolbar, menu **Pintasan** di sidebar, atau `Ctrl/⌘ + /`.
+
+## Tema aplikasi
+
+Tombol **⚙** di topbar membuka pengaturan tema:
+
+- Mode **Terang**, **Gelap**, atau **Ikuti sistem**.
+- Warna **aksen**, **latar**, **permukaan kartu**, dan **teks** dapat dipilih bebas dengan pemilih warna, bukan hanya templat bawaan.
+- Sudut komponen dapat diatur lewat slider, dan setiap warna bisa dikembalikan sendiri atau seluruh tema direset.
+- Pengaturan disimpan otomatis di IndexedDB (`paperly-theme`, object store `settings`, key `theme`) agar rapi dan tetap ada setelah halaman dimuat ulang. Salinan ringan di `localStorage` dipakai supaya tema langsung tampil sebelum IndexedDB selesai dibaca.
+
 ## Database File (SQLite)
 
 **Database File** membuka file `.db`, `.sqlite`, atau `.sqlite3` dan menampilkannya sebagai spreadsheet yang bisa disunting langsung di browser:
