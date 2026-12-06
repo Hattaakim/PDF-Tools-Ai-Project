@@ -55,9 +55,18 @@ Dokumentasi pintasan di dalam aplikasi dibuat dari registri yang sama dengan pen
 Tombol **⚙** di topbar membuka pengaturan tema:
 
 - Mode **Terang**, **Gelap**, atau **Ikuti sistem**.
-- Warna **aksen**, **latar**, **permukaan kartu**, dan **teks** dapat dipilih bebas dengan pemilih warna, bukan hanya templat bawaan.
+- Warna **aksen**, **latar**, **permukaan kartu**, **teks**, dan **garis/border** dapat dipilih bebas dengan pemilih warna, bukan hanya templat bawaan.
 - Sudut komponen dapat diatur lewat slider, dan setiap warna bisa dikembalikan sendiri atau seluruh tema direset.
+- Setiap perubahan langsung berlaku menyeluruh: navigasi, kartu alat, modal, pengaturan, Pembuat PDF, PDF Sheet, Edit PDF, Database SQLite, hingga halaman awal tiap ruang kerja ikut memakai aksen, border, dan sudut yang sama. Mengubah sudut saja atau warna border saja juga mengaktifkan tema kustom.
 - Pengaturan disimpan otomatis di IndexedDB (`paperly-theme`, object store `settings`, key `theme`) agar rapi dan tetap ada setelah halaman dimuat ulang. Salinan ringan di `localStorage` dipakai supaya tema langsung tampil sebelum IndexedDB selesai dibaca.
+
+### Transparansi data di perangkat
+
+Menu **Penyimpanan** di sidebar (atau tombol **Buka transparansi penyimpanan** di pengaturan tema) menampilkan isi IndexedDB dalam bahasa sederhana:
+
+- **Tema & tampilan** — ringkasan mode, warna, dan sudut yang tersimpan, lengkap dengan waktu perubahan terakhir.
+- **Cadangan pekerjaan** — daftar salinan otomatis per fitur beserta waktu, ukuran, dan status otomatis/manual, ditambah perkiraan pemakaian kuota browser.
+- Setiap bagian punya tombol **Reset tema**, **Hapus semua cadangan**, dan **Hapus semua data** dengan konfirmasi dua langkah. Penghapusan hanya menyentuh data aplikasi di browser, bukan file asli di perangkat.
 
 ## Database File (SQLite)
 

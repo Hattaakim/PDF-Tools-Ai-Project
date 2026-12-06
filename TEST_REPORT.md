@@ -158,3 +158,68 @@ Tidak ada error JavaScript yang tercatat selama pengujian.
 9. Mode tema Terang/Gelap/Ikuti sistem, warna aksen/latar/permukaan/teks, slider sudut, reset per warna, dan reset seluruh tema berfungsi.
 10. Data tema tersimpan sebagai record `{id:'theme', mode, accent, background, surface, text, radius, updatedAt}` di IndexedDB `paperly-theme` → object store `settings`, dan tetap diterapkan setelah reload.
 11. Tema bawaan, toggle mode cepat, serta seluruh alur utama beranda (21 kartu alat, navigasi, alat populer) tetap berjalan.
+
+---
+
+# Putaran Pengujian — Tema Menyeluruh dan Transparansi IndexedDB
+
+Tanggal: 6 Desember 2026
+Lingkungan: Chromium headless (Playwright), server lokal `http://127.0.0.1:8123`, viewport desktop 1280×950 dan mobile 390×844.
+
+## Ringkasan
+
+| Pengujian | Hasil |
+| --- | --- |
+| Audit cakupan tema kustom (47 elemen antarmuka) | **47/47 sesuai** |
+| Fungsi tema, border, dan transparansi penyimpanan (13 kasus) | **13/13 lulus** |
+| Navigasi dan tata letak mobile panel penyimpanan (5 kasus) | **5/5 lulus** |
+| Regresi penuh fitur dan alur utama (27 pemeriksaan) | **27/27 lulus** |
+| **Total** | **45/45 lulus** |
+
+Tidak ada error JavaScript yang tercatat.
+
+## Audit tema kustom
+
+Sebelum perbaikan, pengukuran `getComputedStyle` pada 47 elemen beranda menemukan:
+
+- 20 elemen tidak berubah saat warna aksen diganti (mis. `.brand-icon`, `.date-chip`, `.bottom-banner strong`, `.banner-icon`).
+- 47 elemen tidak berubah saat slider sudut diganti (hanya `body` yang menerima radius).
+- Warna border belum tersedia sebagai pengaturan dan `--th-border` selalu diturunkan dari warna teks, sehingga kontrol border tidak ada.
+
+Setelah perbaikan:
+
+- Aksen mengalir ke navigasi aktif, ikon alat/cepat, statistik, badge, tombol utama, chip, tab, dan aksen judul di seluruh ruang kerja. Hanya `.brand` dan `.page-wrap` yang tetap (keduanya memang tidak memakai warna aksen).
+- Border memakai variabel `--th-border` yang dapat dipilih pengguna dan diterapkan ke sidebar, topbar, kartu, modal, tabel, sel sheet, editor, serta panel pengaturan/pintasan/penyimpanan.
+- Slider sudut kini memengaruhi kartu, tombol, kolom isian, panel, tab, chip, sel tabel, dan panel variabel dengan skala yang konsisten.
+- Mengubah radius saja atau border saja tetap mengaktifkan tema kustom (`data-custom-theme="on"`), sehingga perubahan tidak diabaikan.
+
+## Cakupan transparansi penyimpanan
+
+1. Panel **Penyimpanan** dapat dibuka dari sidebar, dari tombol di pengaturan tema, dan menutup sidebar mobile secara otomatis.
+2. Kartu **Tema & tampilan** menampilkan mode, warna, border, sudut, waktu perubahan, serta nama database/object store (`paperly-theme` → `settings`).
+3. Kartu **Cadangan pekerjaan** menampilkan daftar backup per fitur (nama, waktu, ukuran, otomatis/manual), jumlah, total ukuran, dan preferensi kecil (urutan pintasan cepat).
+4. Perkiraan pemakaian kuota browser ditampilkan lewat `navigator.storage.estimate()`.
+5. **Reset tema** meminta konfirmasi, menghapus record `theme` dari IndexedDB, membersihkan salinan `localStorage`, dan mengembalikan mode/warna/sudut ke bawaan.
+6. **Hapus semua cadangan** menghapus backup pekerjaan, membatalkan timer autosave tertunda, dan menyembunyikan tombol riwayat backup yang kosong.
+7. **Hapus semua data** menghapus tema sekaligus seluruh backup, termasuk preferensi.
+8. Tombol batal pada konfirmasi tidak mengubah data.
+9. `Escape`, klik latar, dan tombol **Selesai** menutup panel dengan fokus kembali ke pemicu.
+10. Panel tidak melebihi lebar layar 390 px dan tidak menimbulkan overflow horizontal.
+
+## Regresi penuh
+
+- Toolbar italic Pembuat PDF mempertahankan fokus dan seleksi; mengetik setelahnya tetap italic, termasuk pada kursor runtuh.
+- Pintasan `Ctrl+B`, `Ctrl+I`, `Ctrl+U`, `Ctrl+Shift+X`, `Ctrl+Shift+7`, dan `Ctrl+Shift+E` bekerja pada Pembuat PDF.
+- Tambah/hapus halaman dan ekspor PDF (`%PDF-`) berjalan.
+- Dokumentasi pintasan dinamis membuka 12 baris untuk Pembuat PDF dan 17 baris untuk PDF Sheet.
+- PDF Sheet: `Ctrl+B`/`Ctrl+I` saat menyunting tetap menyimpan teks dan gaya, `Enter` memindahkan pilihan, ekspor PDF valid.
+- Halaman awal Edit PDF dan Database SQLite terbuka dengan benar.
+- Pengaturan tema menyimpan `{mode, accent, background, surface, text, border, radius}` ke IndexedDB dan tetap diterapkan setelah reload.
+- Toggle mode cepat, autosave backup Pembuat PDF, dan seluruh alur utama beranda tetap berjalan.
+
+## Catatan implementasi
+
+- `THEME_DEFAULTS`, palet terang/gelap, penyimpanan, dan pemuatan tema kini menyertakan `border`.
+- Cakupan tema kustom ditambahkan sebagai satu blok CSS di akhir `styles.css` agar menang atas aturan tema terang/gelap tanpa mengubah gaya bawaan.
+- Panel transparansi memakai kembali koneksi IndexedDB yang ada (`paperly-theme` dan `paperly-offline`) dan tidak membuat database baru.
+- Cache aset dan query string versi dinaikkan ke `v58`.

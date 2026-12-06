@@ -7,8 +7,8 @@ function icon(name){return `<svg viewBox="0 0 24 24" fill="none" stroke="current
 document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon)});
 const themeToggle=document.getElementById('themeToggle'),themePreference=window.matchMedia('(prefers-color-scheme: dark)');
 const THEME_DB='paperly-theme',THEME_STORE='settings',THEME_DB_VERSION=1;
-const THEME_DEFAULTS={mode:'system',accent:'',background:'',surface:'',text:'',radius:14};
-const THEME_PALETTES={light:{accent:'#b2882c',background:'#fbf9f4',surface:'#ffffff',text:'#3a3019'},dark:{accent:'#d8a83f',background:'#2a2417',surface:'#3b3323',text:'#f4efe5'}};
+const THEME_DEFAULTS={mode:'system',accent:'',background:'',surface:'',text:'',border:'',radius:14};
+const THEME_PALETTES={light:{accent:'#b2882c',background:'#fbf9f4',surface:'#ffffff',text:'#3a3019',border:'#eee6d7'},dark:{accent:'#d8a83f',background:'#2a2417',surface:'#3b3323',text:'#f4efe5',border:'#574b33'}};
 let themeConfig={...THEME_DEFAULTS},themeDbPromise=null,themeSaveTimer=0,themeReturnFocus=null,themeTouched=false;
 function themeIsDark(){return themeConfig.mode==='dark'||(themeConfig.mode!=='light'&&themePreference.matches)}
 function themeEffective(){return themeIsDark()?'dark':'light'}
@@ -17,13 +17,14 @@ function applyThemeConfig(){
   const effective=themeEffective();
   document.documentElement.dataset.theme=effective;
   document.body.dataset.theme=effective;
-  const custom=!!(themeConfig.accent||themeConfig.background||themeConfig.surface||themeConfig.text);
+  const custom=!!(themeConfig.accent||themeConfig.background||themeConfig.surface||themeConfig.text||themeConfig.border)||(Number(themeConfig.radius)!==Number(THEME_DEFAULTS.radius));
   document.body.dataset.customTheme=custom?'on':'off';
   const root=document.documentElement.style;
   root.setProperty('--th-accent',themeValue('accent'));
   root.setProperty('--th-bg',themeValue('background'));
   root.setProperty('--th-surface',themeValue('surface'));
   root.setProperty('--th-text',themeValue('text'));
+  root.setProperty('--th-border',themeValue('border'));
   root.setProperty('--th-radius',(Number(themeConfig.radius)||14)+'px');
   const icon=themeToggle&&themeToggle.querySelector('.theme-toggle-icon');
   if(icon)icon.textContent=effective==='dark'?'☀':'☾';
@@ -1136,7 +1137,7 @@ function syncThemeSettingsUI(){
   const modes=document.querySelectorAll('[data-theme-mode]');
   modes.forEach(b=>b.setAttribute('aria-checked',String(b.dataset.themeMode===themeConfig.mode)));
   const set=(id,key)=>{const el=document.getElementById(id);if(el)el.value=themeValue(key)};
-  set('themeAccent','accent');set('themeBackground','background');set('themeSurface','surface');set('themeText','text');
+  set('themeAccent','accent');set('themeBackground','background');set('themeSurface','surface');set('themeText','text');set('themeBorder','border');
   const radius=document.getElementById('themeRadius');
   if(radius)radius.value=String(Number(themeConfig.radius)||0);
   const out=document.getElementById('themeRadiusValue');
@@ -1165,7 +1166,7 @@ function initThemeSettings(){
   dlg.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeThemeSettings()}else trapDialogFocus(dlg,e)});
   dlg.querySelectorAll('[data-theme-mode]').forEach(b=>b.addEventListener('click',()=>{themeConfig.mode=b.dataset.themeMode;applyThemeConfig();themePersist()}));
   const bindColor=(id,key)=>{const el=document.getElementById(id);if(!el)return;el.addEventListener('input',()=>{themeConfig[key]=el.value;applyThemeConfig();themePersist()})};
-  bindColor('themeAccent','accent');bindColor('themeBackground','background');bindColor('themeSurface','surface');bindColor('themeText','text');
+  bindColor('themeAccent','accent');bindColor('themeBackground','background');bindColor('themeSurface','surface');bindColor('themeText','text');bindColor('themeBorder','border');
   dlg.querySelectorAll('[data-color-reset]').forEach(b=>b.addEventListener('click',()=>{themeConfig[b.dataset.colorReset]='';applyThemeConfig();themePersist()}));
   const radius=document.getElementById('themeRadius');
   if(radius)radius.addEventListener('input',()=>{themeConfig.radius=Number(radius.value)||0;applyThemeConfig();themePersist()});
@@ -1266,6 +1267,163 @@ function initShortcutDialog(){
   document.addEventListener('keydown',e=>{
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key==='/'){e.preventDefault();openShortcutDialog(activeShortcutContext())}
   });
+}
+/* ===== Transparansi data IndexedDB ===== */
+let storageReturnFocus=null,storagePending=null,storageBusy=false;
+const STORAGE_MODE_LABEL={light:'Terang',dark:'Gelap',system:'Ikuti sistem'};
+function themeReadStored(){
+  return themeDb().then(db=>new Promise(resolve=>{
+    if(!db)return resolve(null);
+    try{
+      const tx=db.transaction(THEME_STORE,'readonly');
+      const req=tx.objectStore(THEME_STORE).get('theme');
+      req.onsuccess=()=>resolve(req.result||null);
+      req.onerror=()=>resolve(null);
+      tx.onerror=()=>resolve(null);
+    }catch{resolve(null)}
+  }));
+}
+function themeConfigSummary(config,record){
+  const cfg={...THEME_DEFAULTS,...(config||{})};
+  const parts=[`Mode ${STORAGE_MODE_LABEL[cfg.mode]||'Ikuti sistem'}`];
+  if(cfg.accent)parts.push(`Aksen ${cfg.accent}`);
+  if(cfg.background)parts.push(`Latar ${cfg.background}`);
+  if(cfg.surface)parts.push(`Permukaan ${cfg.surface}`);
+  if(cfg.text)parts.push(`Teks ${cfg.text}`);
+  if(cfg.border)parts.push(`Border ${cfg.border}`);
+  parts.push(`Sudut ${Number(cfg.radius)||14} px`);
+  const when=record&&record.updatedAt?new Date(record.updatedAt).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):null;
+  return {text:parts.join(' · '),when};
+}
+function storageRecordLine(record){
+  const label=OFFLINE_LABELS[record.kind]||'Cadangan';
+  const name=record.name?` — ${record.name}`:'';
+  const when=new Date(record.savedAt||Date.now()).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'});
+  const meta=`${when} · ${formatBytes(record.size||0)} · ${record.auto?'otomatis':'manual'}`;
+  return `<li class="storage-record"><span class="storage-record-name">${escapeHTML(label)}${escapeHTML(name)}</span><span class="storage-record-meta">${escapeHTML(meta)}</span></li>`;
+}
+function storageConfirmText(action){
+  if(action==='theme')return {title:'Reset tema?',desc:'Mode, warna, dan sudut kembali ke bawaan. Data tema dihapus dari perangkat.'};
+  if(action==='backups')return {title:'Hapus semua cadangan?',desc:'Salinan otomatis pekerjaan dihapus. Dokumen yang sedang terbuka tidak ikut terhapus.'};
+  return {title:'Hapus semua data aplikasi?',desc:'Tema dan seluruh cadangan di perangkat ini dihapus. Tindakan ini tidak bisa dibatalkan.'};
+}
+async function renderStorageDialog(){
+  const body=document.getElementById('storageBody');
+  if(!body)return;
+  if(storageBusy)return;
+  storageBusy=true;
+  body.innerHTML='<p class="storage-loading">Membaca data di perangkat…</p>';
+  const [themeRecord,allRecords,estimate]=await Promise.all([themeReadStored(),offlineGetAll().catch(()=>[]),navigator.storage&&navigator.storage.estimate?navigator.storage.estimate().catch(()=>null):Promise.resolve(null)]);
+  const records=Array.isArray(allRecords)?allRecords:[];
+  const backups=offlineSort(records.filter(record=>record&&record.kind&&OFFLINE_LABELS[record.kind]));
+  const prefs=records.filter(record=>record&&(record.kind==='meta'||record.id==='quick-shuffle'));
+  const backupBytes=backups.reduce((total,record)=>total+(record.size||0),0);
+  const summary=themeConfigSummary(themeRecord||themeConfig,themeRecord);
+  const pending=storagePending?storageConfirmText(storagePending):null;
+
+  const themeCard=`<article class="storage-card">
+    <div class="storage-card-head">
+      <span class="storage-card-icon" data-icon="sparkles"></span>
+      <div class="storage-card-title"><strong>Tema &amp; tampilan</strong><span class="storage-card-tech">IndexedDB <code>${THEME_DB}</code> → <code>${THEME_STORE}</code></span></div>
+      <span class="storage-badge ${themeRecord?'':'muted'}">${themeRecord?'Tersimpan':'Belum ada'}</span>
+    </div>
+    <p class="storage-summary">${escapeHTML(summary.text)}</p>
+    <p class="storage-sub">${summary.when?'Terakhir diubah '+escapeHTML(summary.when):'Masih memakai pengaturan bawaan.'}</p>
+    <div class="storage-actions"><button type="button" class="mini-button ghost" data-storage-reset="theme">Reset tema</button></div>
+  </article>`;
+
+  const backupList=backups.length?backups.map(storageRecordLine).join(''):'';
+  const prefList=prefs.length?`<p class="storage-prefs">Preferensi kecil: ${prefs.length} catatan (mis. urutan pintasan cepat).</p>`:'';
+  const backupsCard=`<article class="storage-card">
+    <div class="storage-card-head">
+      <span class="storage-card-icon" data-icon="clock"></span>
+      <div class="storage-card-title"><strong>Cadangan pekerjaan</strong><span class="storage-card-tech">IndexedDB <code>${OFFLINE_DB}</code> → <code>${OFFLINE_STORE}</code></span></div>
+      <span class="storage-badge ${backups.length?'':'muted'}">${backups.length?backups.length+' cadangan':'Kosong'}</span>
+    </div>
+    <p class="storage-summary">${backups.length?`${backups.length} salinan otomatis · total ${formatBytes(backupBytes)}`:'Belum ada salinan pekerjaan yang disimpan.'}</p>
+    ${backupList?`<ul class="storage-records">${backupList}</ul>`:''}
+    ${prefList}
+    <div class="storage-actions"><button type="button" class="mini-button ghost" data-storage-reset="backups" ${backups.length?'':'disabled'}>Hapus semua cadangan</button></div>
+  </article>`;
+
+  const usage=estimate&&estimate.usage!=null?`<p class="storage-usage">Perkiraan pemakaian penyimpanan browser: <strong>${formatBytes(estimate.usage)}</strong>${estimate.quota?` dari kuota ${formatBytes(estimate.quota)}`:''}.</p>`:'';
+  const confirmBar=pending?`<div class="storage-confirm" role="alert">
+    <div><strong>${escapeHTML(pending.title)}</strong><span>${escapeHTML(pending.desc)}</span></div>
+    <div class="storage-confirm-actions"><button type="button" class="mini-button" data-storage-cancel>Batal</button><button type="button" class="mini-button storage-danger" data-storage-confirm="${storagePending}">Ya, hapus</button></div>
+  </div>`:'';
+
+  body.innerHTML=confirmBar+themeCard+backupsCard+usage+`<p class="storage-footnote">Data ini hanya ada di browser Anda. Menutup aplikasi tidak menghapusnya; menghapus data browser akan mengosongkannya juga.</p>`;
+  body.querySelectorAll('[data-icon]').forEach(el=>{const svg=icon(el.dataset.icon);if(svg)el.innerHTML=svg});
+  storageBusy=false;
+}
+async function storageResetTheme(){
+  themeConfig={...THEME_DEFAULTS};
+  themeTouched=true;
+  clearTimeout(themeSaveTimer);
+  try{localStorage.removeItem('paperly-theme')}catch{}
+  try{localStorage.removeItem('paperly-theme-config')}catch{}
+  const db=await themeDb();
+  if(db){
+    await new Promise(resolve=>{
+      try{
+        const tx=db.transaction(THEME_STORE,'readwrite');
+        tx.objectStore(THEME_STORE).delete('theme');
+        tx.oncomplete=()=>resolve();
+        tx.onerror=()=>resolve();
+        tx.onabort=()=>resolve();
+      }catch{resolve()}
+    });
+  }
+  applyThemeConfig();
+}
+async function storageResetBackups(includePrefs){
+  const records=await offlineGetAll().catch(()=>[]);
+  for(const record of Array.isArray(records)?records:[]){
+    if(!record||!record.id)continue;
+    if(record.kind==='meta'||record.id==='quick-shuffle'){if(includePrefs)await offlineDelete(record.id);continue}
+    await offlineDelete(record.id);
+  }
+  for(const timer of offlineTimers.values())clearTimeout(timer);
+  offlineTimers.clear();
+  offlineDirty.clear();
+  if(typeof refreshBackupButtons==='function')refreshBackupButtons();
+}
+async function storageApplyReset(action){
+  if(action==='theme'){await storageResetTheme();showToast('Tema dikembalikan ke bawaan dan data tema dihapus.')}
+  else if(action==='backups'){await storageResetBackups(false);showToast('Semua cadangan pekerjaan dihapus.')}
+  else{await storageResetTheme();await storageResetBackups(true);showToast('Seluruh data aplikasi di perangkat ini dihapus.')}
+}
+function openStorageDialog(){
+  const dlg=document.getElementById('storageDialog');if(!dlg)return;
+  storageReturnFocus=document.activeElement;storagePending=null;
+  dlg.classList.add('open');dlg.setAttribute('aria-hidden','false');
+  renderStorageDialog();
+  requestAnimationFrame(()=>document.getElementById('storageClose')?.focus());
+}
+function closeStorageDialog(){
+  const dlg=document.getElementById('storageDialog');if(!dlg||!dlg.classList.contains('open'))return;
+  dlg.classList.remove('open');dlg.setAttribute('aria-hidden','true');
+  storagePending=null;
+  const target=storageReturnFocus;storageReturnFocus=null;
+  if(target&&document.contains(target)){try{target.focus({preventScroll:true})}catch{}}
+}
+function initStorageDialog(){
+  const dlg=document.getElementById('storageDialog');if(!dlg||dlg.dataset.bound)return;dlg.dataset.bound='1';
+  document.querySelectorAll('[data-storage]').forEach(b=>b.addEventListener('click',openStorageDialog));
+  document.getElementById('openStorageFromSettings')?.addEventListener('click',()=>{closeThemeSettings();openStorageDialog()});
+  document.getElementById('storageClose')?.addEventListener('click',closeStorageDialog);
+  document.getElementById('storageDone')?.addEventListener('click',closeStorageDialog);
+  dlg.addEventListener('click',e=>{if(e.target===dlg)closeStorageDialog()});
+  dlg.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeStorageDialog()}else trapDialogFocus(dlg,e)});
+  const body=document.getElementById('storageBody');
+  if(body)body.addEventListener('click',async e=>{
+    const reset=e.target.closest('[data-storage-reset]');
+    if(reset){storagePending=reset.dataset.storageReset;renderStorageDialog();return}
+    if(e.target.closest('[data-storage-cancel]')){storagePending=null;renderStorageDialog();return}
+    const confirm=e.target.closest('[data-storage-confirm]');
+    if(confirm){const action=confirm.dataset.storageConfirm;storagePending=null;await storageApplyReset(action);renderStorageDialog();return}
+  });
+  document.getElementById('storageResetAll')?.addEventListener('click',()=>{storagePending='all';renderStorageDialog();});
 }
 /* ===== Halaman tulis khusus Pembuat PDF ===== */
 let docLeaveReturnFocus=null, docExportToken=0;
@@ -1480,7 +1638,7 @@ if(run!==processRun)return;if(previewReady)showToast('PDF hasil siap diperiksa. 
 
 document.addEventListener('click',e=>{const brand=e.target.closest('.brand,.topbar-brand');if(!brand)return;brand.classList.remove('logo-click');void brand.offsetWidth;brand.classList.add('logo-click')});
 document.addEventListener('animationend',e=>{if(e.animationName!=='logo-pop')return;const brand=e.target.closest('.brand.logo-click,.topbar-brand.logo-click');if(brand)brand.classList.remove('logo-click')});
-document.getElementById('modalAction').addEventListener('click',processTool);document.getElementById('modalClose').addEventListener('click',requestCloseModal);document.getElementById('modalCancel').addEventListener('click',requestCloseModal);modal.addEventListener('click',e=>{if(e.target===modal)requestCloseModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.getElementById('shortcutDialog')?.classList.contains('open')){e.preventDefault();closeShortcutDialog();return}if(document.getElementById('themeSettings')?.classList.contains('open')){e.preventDefault();closeThemeSettings();return}if(sidebarOpen){setSidebarOpen(false,{restoreFocus:true});return}if(document.getElementById('editorLeaveDialog').classList.contains('open')){e.preventDefault();closeEditorLeaveDialog();return}if(document.getElementById('backupHistory')?.classList.contains('open')){e.preventDefault();closeBackupHistory();return}if(editPageIsOpen()){e.preventDefault();if(editorHasChanges())openEditorLeaveDialog(()=>closeEditPage());else closeEditPage();return}if(document.getElementById('sheetLeaveDialog').classList.contains('open')){e.preventDefault();closeSheetLeaveDialog();return}if(document.getElementById('sheetPage').classList.contains('open')){e.preventDefault();openSheetLeaveDialog();return}if(document.getElementById('docLeaveDialog').classList.contains('open')){e.preventDefault();closeDocLeaveDialog();return}if(document.getElementById('docWritePage').classList.contains('open')){e.preventDefault();openDocLeaveDialog();return}requestCloseModal()}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.getElementById('toolSearch').focus()}});
+document.getElementById('modalAction').addEventListener('click',processTool);document.getElementById('modalClose').addEventListener('click',requestCloseModal);document.getElementById('modalCancel').addEventListener('click',requestCloseModal);modal.addEventListener('click',e=>{if(e.target===modal)requestCloseModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.getElementById('shortcutDialog')?.classList.contains('open')){e.preventDefault();closeShortcutDialog();return}if(document.getElementById('storageDialog')?.classList.contains('open')){e.preventDefault();closeStorageDialog();return}if(document.getElementById('themeSettings')?.classList.contains('open')){e.preventDefault();closeThemeSettings();return}if(sidebarOpen){setSidebarOpen(false,{restoreFocus:true});return}if(document.getElementById('editorLeaveDialog').classList.contains('open')){e.preventDefault();closeEditorLeaveDialog();return}if(document.getElementById('backupHistory')?.classList.contains('open')){e.preventDefault();closeBackupHistory();return}if(editPageIsOpen()){e.preventDefault();if(editorHasChanges())openEditorLeaveDialog(()=>closeEditPage());else closeEditPage();return}if(document.getElementById('sheetLeaveDialog').classList.contains('open')){e.preventDefault();closeSheetLeaveDialog();return}if(document.getElementById('sheetPage').classList.contains('open')){e.preventDefault();openSheetLeaveDialog();return}if(document.getElementById('docLeaveDialog').classList.contains('open')){e.preventDefault();closeDocLeaveDialog();return}if(document.getElementById('docWritePage').classList.contains('open')){e.preventDefault();openDocLeaveDialog();return}requestCloseModal()}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.getElementById('toolSearch').focus()}});
 document.getElementById('editorLeaveCancel').addEventListener('click',()=>closeEditorLeaveDialog());
 document.getElementById('editorLeaveConfirm').addEventListener('click',()=>{const nextAction=closeEditorLeaveDialog(false);editor.items={};editor.selected=null;redrawEditorInk();updateEditorChrome();if(nextAction)nextAction();else if(editPageIsOpen())closeEditPage();else closeModal(false)});
 document.getElementById('editorLeaveDialog').addEventListener('click',e=>{if(e.target===e.currentTarget)closeEditorLeaveDialog()});
@@ -3550,5 +3708,6 @@ async function offlineStart(){
 }
 initThemeSettings();
 initShortcutDialog();
+initStorageDialog();
 initEditPage();
 offlineStart();
