@@ -122,3 +122,39 @@ Tidak ada error JavaScript atau console error yang tercatat.
 - Judul Pembuat PDF disimpan di backup dan ditulis ke metadata PDF melalui `doc.setTitle()`.
 - Tombol riwayat backup di layar ≤640 px tampil sebagai ikon `↺` dengan `aria-label` dan `title` tetap terbaca.
 - Cache aset dan query string versi dinaikkan ke `v51`.
+
+---
+
+# Putaran Pengujian — Pintasan, Tema Kustom, dan Perbaikan Italic
+
+Tanggal: 6 Desember 2026
+Lingkungan: Chromium headless (Playwright), server lokal `http://127.0.0.1:8123`.
+
+## Ringkasan
+
+| Pengujian | Hasil |
+| --- | --- |
+| Perbaikan italic dan fokus toolbar Pembuat PDF | **6/6 lulus** |
+| Pintasan papan ketik Pembuat PDF | **8/8 lulus** |
+| Pintasan papan ketik dan toolbar PDF Sheet | **6/6 lulus** |
+| Dokumentasi pintasan dinamis | **4/4 lulus** |
+| Tema kustom dan penyimpanan IndexedDB | **9/9 lulus** |
+| Ekspor PDF Pembuat PDF dan PDF Sheet | **2/2 lulus** |
+| Regresi antarmuka utama | **5/5 lulus** |
+| **Total** | **40/40 lulus** |
+
+Tidak ada error JavaScript yang tercatat selama pengujian.
+
+## Detail
+
+1. Teks yang diblok lalu diberi italic lewat toolbar tetap terpilih dan fokus bertahan di `.doc-page`; mengetik setelahnya menghasilkan teks italic.
+2. Kursor runtuh (collapsed) lalu tombol italic ditekan: fokus tidak berpindah ke tombol dan teks baru masuk sebagai italic.
+3. `Ctrl+B`, `Ctrl+I`, `Ctrl+U`, `Ctrl+Shift+X`, `Ctrl+Shift+7`, `Ctrl+Shift+8`, dan perataan `Ctrl+Shift+L/E/R/J` bekerja pada Pembuat PDF.
+4. Perubahan font dan warna teks mempertahankan pilihan serta mengembalikan fokus ke halaman dokumen.
+5. Tambah/hapus halaman, ekspor PDF (`%PDF-`), dan toolbar tidak menimbulkan error.
+6. PDF Sheet: `Ctrl+B`/`Ctrl+I` saat menyunting sel menyimpan teks, menerapkan gaya sel, dan melanjutkan penyuntingan; pintasan juga bekerja saat sel tidak dalam mode edit.
+7. Toolbar PDF Sheet, tombol pintasan, `Enter`, dan ekspor PDF Sheet berfungsi.
+8. Dokumentasi pintasan dibuka lewat tombol ⌨, menu sidebar **Pintasan**, dan `Ctrl+/`; label `Ctrl`/`⌘` mengikuti platform, tab Pembuat PDF/PDF Sheet berisi 12 dan 17 baris pintasan.
+9. Mode tema Terang/Gelap/Ikuti sistem, warna aksen/latar/permukaan/teks, slider sudut, reset per warna, dan reset seluruh tema berfungsi.
+10. Data tema tersimpan sebagai record `{id:'theme', mode, accent, background, surface, text, radius, updatedAt}` di IndexedDB `paperly-theme` → object store `settings`, dan tetap diterapkan setelah reload.
+11. Tema bawaan, toggle mode cepat, serta seluruh alur utama beranda (21 kartu alat, navigasi, alat populer) tetap berjalan.

@@ -6,10 +6,88 @@ const icons={grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14"
 function icon(name){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]||icons.wand}</svg>`}
 document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon)});
 const themeToggle=document.getElementById('themeToggle'),themePreference=window.matchMedia('(prefers-color-scheme: dark)');
-function applyTheme(theme){document.documentElement.dataset.theme=theme;document.body.dataset.theme=theme;themeToggle.querySelector('.theme-toggle-icon').textContent=theme==='dark'?'☀':'☾';themeToggle.setAttribute('aria-label',theme==='dark'?'Aktifkan mode terang':'Aktifkan mode gelap');themeToggle.title=theme==='dark'?'Mode terang':'Mode gelap';document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#1c1811':'#efe9dd'}
-let savedTheme=null;try{savedTheme=localStorage.getItem('paperly-theme')}catch{}applyTheme(savedTheme==='light'||savedTheme==='dark'?savedTheme:(themePreference.matches?'dark':'light'));
-themeToggle.addEventListener('click',()=>{const next=document.body.dataset.theme==='dark'?'light':'dark';applyTheme(next);try{localStorage.setItem('paperly-theme',next)}catch{}});
-themePreference.addEventListener?.('change',event=>{let saved=null;try{saved=localStorage.getItem('paperly-theme')}catch{}if(!saved)applyTheme(event.matches?'dark':'light')});
+const THEME_DB='paperly-theme',THEME_STORE='settings',THEME_DB_VERSION=1;
+const THEME_DEFAULTS={mode:'system',accent:'',background:'',surface:'',text:'',radius:14};
+const THEME_PALETTES={light:{accent:'#b2882c',background:'#fbf9f4',surface:'#ffffff',text:'#3a3019'},dark:{accent:'#d8a83f',background:'#2a2417',surface:'#3b3323',text:'#f4efe5'}};
+let themeConfig={...THEME_DEFAULTS},themeDbPromise=null,themeSaveTimer=0,themeReturnFocus=null,themeTouched=false;
+function themeIsDark(){return themeConfig.mode==='dark'||(themeConfig.mode!=='light'&&themePreference.matches)}
+function themeEffective(){return themeIsDark()?'dark':'light'}
+function themeValue(key){return themeConfig[key]||THEME_PALETTES[themeEffective()][key]}
+function applyThemeConfig(){
+  const effective=themeEffective();
+  document.documentElement.dataset.theme=effective;
+  document.body.dataset.theme=effective;
+  const custom=!!(themeConfig.accent||themeConfig.background||themeConfig.surface||themeConfig.text);
+  document.body.dataset.customTheme=custom?'on':'off';
+  const root=document.documentElement.style;
+  root.setProperty('--th-accent',themeValue('accent'));
+  root.setProperty('--th-bg',themeValue('background'));
+  root.setProperty('--th-surface',themeValue('surface'));
+  root.setProperty('--th-text',themeValue('text'));
+  root.setProperty('--th-radius',(Number(themeConfig.radius)||14)+'px');
+  const icon=themeToggle&&themeToggle.querySelector('.theme-toggle-icon');
+  if(icon)icon.textContent=effective==='dark'?'☀':'☾';
+  if(themeToggle){
+    themeToggle.setAttribute('aria-label',effective==='dark'?'Aktifkan mode terang':'Aktifkan mode gelap');
+    themeToggle.title=effective==='dark'?'Mode terang':'Mode gelap';
+  }
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.content=effective==='dark'?'#1c1811':'#efe9dd';
+  syncThemeSettingsUI();
+}
+function applyTheme(theme){if(theme==='light'||theme==='dark'||theme==='system'){themeConfig.mode=theme;applyThemeConfig()}}
+function themeDb(){
+  if(!('indexedDB' in window))return Promise.resolve(null);
+  if(themeDbPromise)return themeDbPromise;
+  themeDbPromise=new Promise(resolve=>{
+    let request;
+    try{request=indexedDB.open(THEME_DB,THEME_DB_VERSION)}catch{return resolve(null)}
+    request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(THEME_STORE))db.createObjectStore(THEME_STORE,{keyPath:'id'})};
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>resolve(null);
+    request.onblocked=()=>resolve(null);
+  });
+  return themeDbPromise;
+}
+function themePersist(){
+  themeTouched=true;
+  clearTimeout(themeSaveTimer);
+  themeSaveTimer=setTimeout(()=>{
+    try{localStorage.setItem('paperly-theme',themeConfig.mode)}catch{}
+    try{localStorage.setItem('paperly-theme-config',JSON.stringify(themeConfig))}catch{}
+    themeDb().then(db=>{
+      if(!db)return;
+      try{const tx=db.transaction(THEME_STORE,'readwrite');tx.objectStore(THEME_STORE).put({id:'theme',...themeConfig,updatedAt:Date.now()})}catch{}
+    });
+  },160);
+}
+function themeLoad(){
+  let config=null;
+  try{const raw=localStorage.getItem('paperly-theme-config');if(raw)config=JSON.parse(raw)}catch{}
+  if(!config){
+    let mode=null;try{mode=localStorage.getItem('paperly-theme')}catch{}
+    if(mode==='light'||mode==='dark')config={...THEME_DEFAULTS,mode};
+  }
+  if(config)themeConfig={...THEME_DEFAULTS,...config};
+  applyThemeConfig();
+  themeDb().then(db=>{
+    if(!db)return;
+    try{
+      const tx=db.transaction(THEME_STORE,'readonly');
+      const request=tx.objectStore(THEME_STORE).get('theme');
+      request.onsuccess=()=>{
+        const data=request.result;
+        if(themeTouched||!data||!data.updatedAt)return;
+        const next={...THEME_DEFAULTS};
+        for(const key of Object.keys(THEME_DEFAULTS))if(data[key]!==undefined)next[key]=data[key];
+        themeConfig=next;applyThemeConfig();
+      };
+    }catch{}
+  });
+}
+themeLoad();
+themeToggle&&themeToggle.addEventListener('click',()=>{themeConfig.mode=themeEffective()==='dark'?'light':'dark';applyThemeConfig();themePersist()});
+themePreference.addEventListener?.('change',()=>{if(themeConfig.mode==='system')applyThemeConfig()});
 const tools=[
 {id:'split',title:'Pisah PDF',description:'Pisahkan halaman atau rentang jadi file PDF baru.',detail:'Pilih halaman atau rentang halaman yang ingin dijadikan file PDF baru.',icon:'scissors',color:'lilac',tag:'POPULER',input:'pdf',action:'Pisahkan PDF'},
 {id:'compress',title:'Kompres PDF',description:'Kecilkan ukuran file tanpa mengubah halaman menjadi gambar.',detail:'Optimalkan struktur dan kompresi PDF tanpa merasterisasi halaman. Teks tetap bisa dipilih; jika hasilnya lebih besar, file asli akan dipertahankan.',icon:'compress',color:'mint',tag:'POPULER',input:'pdf',action:'Kompres PDF'},
@@ -963,16 +1041,53 @@ function initDocZoomObserver(){const wrap=document.getElementById('docPages'),vi
 function initDocLayout(){const wrap=document.getElementById('docBuilder');if(!wrap||wrap.dataset.layoutBound)return;wrap.dataset.layoutBound='1';syncDocLayoutControls();const toggle=document.getElementById('docLayoutToggle'),panel=document.getElementById('docLayoutPanel');if(toggle&&panel){toggle.addEventListener('click',()=>{const open=panel.hidden;panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));toggle.classList.toggle('active',open)})}panel&&panel.addEventListener('pointerdown',()=>{const range=docRangeInEditor();if(range)docLastRange=range.cloneRange()});const paper=document.getElementById('docPaper'),orientation=document.getElementById('docOrientation');if(paper)paper.addEventListener('change',()=>{docLayout.paper=paper.value;applyDocLayoutToPreview();resetDocZoomScroll()});if(orientation)orientation.addEventListener('change',()=>{docLayout.orientation=orientation.value;applyDocLayoutToPreview();resetDocZoomScroll()});[['docMarginTop','marginTop'],['docMarginRight','marginRight'],['docMarginBottom','marginBottom'],['docMarginLeft','marginLeft']].forEach(([id,key])=>{const input=document.getElementById(id);if(!input)return;input.addEventListener('change',()=>{const value=Math.max(5,Math.min(100,parseFloat(input.value)||DOC_LAYOUT_DEFAULTS[key]));docLayout[key]=value;input.value=String(value);applyDocLayoutToPreview()})});const columns=document.getElementById('docColumns');if(columns)columns.addEventListener('change',()=>applyDocColumns(columns.value));['docIndentLeft','docIndentFirst','docLineSpacing','docSpaceAfter','docLetterSpacing'].forEach(id=>{const input=document.getElementById(id);if(input)input.addEventListener('change',applyDocParagraphFormatting)});window.addEventListener('resize',applyDocLayoutToPreview);initDocZoomObserver();applyDocLayoutToPreview()}
 function initDocBuilder(){const wrap=document.getElementById('docBuilder');if(!wrap||wrap.dataset.bound)return;wrap.dataset.bound='1';initDocLayout();wrap.querySelectorAll('[data-doczoom]').forEach(b=>b.addEventListener('click',()=>{b.blur();setDocZoom(docZoom+(Number(b.dataset.doczoom)||0)*DOC_ZOOM_STEP)}));const zoomFit=document.getElementById('docZoomFit');if(zoomFit)zoomFit.addEventListener('click',()=>{zoomFit.blur();setDocZoom(1);resetDocZoomScroll()});wrap.addEventListener('input',()=>{scheduleDocLayout()});const page0=wrap.querySelector('.doc-page');if(page0&&!page0.dataset.init){page0.dataset.init='1';page0.innerHTML='<h1>Judul dokumen</h1><p>Mulai menulis di sini — gunakan toolbar untuk tebal, miring, daftar, warna, gambar, dan halaman tambahan.</p>'}
 try{document.execCommand('styleWithCSS',false,false)}catch{}
-wrap.querySelectorAll('[data-cmd]').forEach(b=>b.addEventListener('click',()=>{b.blur();document.execCommand(b.dataset.cmd,false,null);updateDocToolbarState()}));
-wrap.querySelectorAll('[data-block]').forEach(b=>b.addEventListener('click',()=>{b.blur();document.execCommand('formatBlock',false,b.dataset.block)}));
-document.getElementById('docFont').addEventListener('change',e=>{document.execCommand('fontName',false,e.target.value)});
-document.getElementById('docColor').addEventListener('input',e=>{document.execCommand('foreColor',false,e.target.value)});
-wrap.querySelectorAll('[data-doc]').forEach(b=>b.addEventListener('click',()=>{b.blur();hideDocImageBar();hideDocSheetBar();const a=b.dataset.doc;if(a==='image')document.getElementById('docImageInput').click();else if(a==='sheet')insertDocSheet();else if(a==='font')document.getElementById('docFontFile').click();else if(a==='add-page'){const p=document.createElement('div');p.className='doc-page';p.contentEditable='true';p.innerHTML='<p></p>';document.getElementById('docPages').appendChild(p);updateDocLabel()}else if(a==='remove-page'){const all=document.querySelectorAll('.doc-page');if(all.length>1){all[all.length-1].remove();updateDocLabel()}}else if(a==='clear'){document.querySelectorAll('.doc-page').forEach((p,i)=>p.innerHTML=i?'<p></p>':'<p></p>')}}));
-wrap.querySelectorAll('[data-dsize]').forEach(b=>b.addEventListener('click',()=>{b.blur();applyDocFontSize((parseInt(document.getElementById('docSizePx').value)||14)+parseInt(b.dataset.dsize))}));
+const docToolbar=wrap.querySelector('.doc-toolbar');
+if(docToolbar){
+  docToolbar.addEventListener('mousedown',e=>{
+    const range=docRangeInEditor();
+    if(range)docLastRange=range.cloneRange();
+    if(e.target.closest('button'))e.preventDefault();
+  });
+  docToolbar.addEventListener('pointerdown',e=>{
+    if(!e.target.closest('select,input'))return;
+    const range=docRangeInEditor();
+    if(range)docLastRange=range.cloneRange();
+  });
+}
+function docRunCommand(cmd,value){
+  const range=docRangeInEditor();
+  if(range){
+    const host=docNodeElement(range.startContainer),page=host&&host.closest&&host.closest('.doc-page');
+    if(page&&document.activeElement!==page){try{page.focus({preventScroll:true})}catch{}}
+    const sel=document.getSelection();
+    if(sel&&(!sel.rangeCount||!page||!page.contains(sel.anchorNode))){try{sel.removeAllRanges();sel.addRange(range)}catch{}}
+  }
+  try{document.execCommand(cmd,false,value==null?null:value)}catch{}
+  updateDocToolbarState();
+}
+wrap.querySelectorAll('[data-cmd]').forEach(b=>b.addEventListener('click',()=>docRunCommand(b.dataset.cmd)));
+wrap.querySelectorAll('[data-block]').forEach(b=>b.addEventListener('click',()=>docRunCommand('formatBlock',b.dataset.block)));
+document.getElementById('docFont').addEventListener('change',e=>docRunCommand('fontName',e.target.value));
+document.getElementById('docColor').addEventListener('input',e=>docRunCommand('foreColor',e.target.value));
+wrap.querySelectorAll('[data-doc]').forEach(b=>b.addEventListener('click',()=>{hideDocImageBar();hideDocSheetBar();const a=b.dataset.doc;if(a==='image')document.getElementById('docImageInput').click();else if(a==='sheet')insertDocSheet();else if(a==='font')document.getElementById('docFontFile').click();else if(a==='shortcuts')openShortcutDialog('doc');else if(a==='add-page'){const p=document.createElement('div');p.className='doc-page';p.contentEditable='true';p.innerHTML='<p></p>';document.getElementById('docPages').appendChild(p);updateDocLabel()}else if(a==='remove-page'){const all=document.querySelectorAll('.doc-page');if(all.length>1){all[all.length-1].remove();updateDocLabel()}}else if(a==='clear'){document.querySelectorAll('.doc-page').forEach((p,i)=>p.innerHTML=i?'<p></p>':'<p></p>')}}));
+wrap.querySelectorAll('[data-dsize]').forEach(b=>b.addEventListener('click',()=>applyDocFontSize((parseInt(document.getElementById('docSizePx').value)||14)+parseInt(b.dataset.dsize))));
 document.getElementById('docSizePx').addEventListener('change',e=>applyDocFontSize(parseInt(e.target.value)));
 document.getElementById('docFontFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;await loadDocFont(f)});
 document.getElementById('docImageInput').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;insertDocImage(await readDocImage(f))});
 document.addEventListener('selectionchange',updateDocToolbarState);
+document.addEventListener('keydown',e=>{
+  if(!document.body.classList.contains('doc-writing'))return;
+  if(e.defaultPrevented)return;
+  const target=e.target;
+  if(!target||!target.closest||!target.closest('.doc-page'))return;
+  const mod=e.ctrlKey||e.metaKey;
+  if(!mod||e.altKey)return;
+  const key=e.key.toLowerCase();
+  if(!e.shiftKey&&(key==='b'||key==='i'||key==='u')){e.preventDefault();docRunCommand(key==='b'?'bold':key==='i'?'italic':'underline');return}
+  if(e.shiftKey&&key==='x'){e.preventDefault();docRunCommand('strikeThrough');return}
+  if(e.shiftKey&&(e.code==='Digit7'||e.code==='Digit8')){e.preventDefault();docRunCommand(e.code==='Digit7'?'insertOrderedList':'insertUnorderedList');return}
+  if(e.shiftKey&&(key==='l'||key==='e'||key==='r'||key==='j')){e.preventDefault();docRunCommand({l:'justifyLeft',e:'justifyCenter',r:'justifyRight',j:'justifyFull'}[key])}
+});
 wireDocImageObjects();
 wireDocSheetObjects();
 updateDocLabel()}
@@ -993,7 +1108,7 @@ function positionDocImageBar(){if(!docImgBar||!docImgSelected)return;const r=doc
 function hideDocImageBar(){if(docImgSelected)docImgSelected.classList.remove('doc-img-selected');docImgSelected=null;if(docImgBar){docImgBar.remove();docImgBar=null}}
 function removeDocImage(){if(docImgSelected)docImgSelected.remove();hideDocImageBar()}
 /* Spinbox ukuran huruf, font unggahan, dan objek tabel/spreadsheet */
-function applyDocFontSize(px){px=Math.max(8,Math.min(96,Math.round(px||14)));const inp=document.getElementById('docSizePx');if(inp)inp.value=String(px);const sel=document.getSelection();const host=sel.rangeCount&&sel.getRangeAt(0).startContainer.parentElement?sel.getRangeAt(0).startContainer.parentElement.closest('.doc-page'):null;if(!host)return;if(!sel.getRangeAt(0).collapsed){try{document.execCommand('fontSize',false,'7')}catch{}document.querySelectorAll('.doc-page font[size="7"]').forEach(f=>{const s=document.createElement('span');s.style.fontSize=px+'px';s.innerHTML=f.innerHTML;f.replaceWith(s)})}else{const r=sel.getRangeAt(0),s=document.createElement('span');s.style.fontSize=px+'px';s.appendChild(document.createTextNode('\u200B'));r.insertNode(s);r.setStart(s.firstChild,1);r.collapse(true);sel.removeAllRanges();sel.addRange(r)}}
+function applyDocFontSize(px){px=Math.max(8,Math.min(96,Math.round(px||14)));const inp=document.getElementById('docSizePx');if(inp)inp.value=String(px);const savedRange=docRangeInEditor();if(savedRange)restoreDocSelection(savedRange);const sel=document.getSelection();const host=sel.rangeCount&&sel.getRangeAt(0).startContainer.parentElement?sel.getRangeAt(0).startContainer.parentElement.closest('.doc-page'):null;if(!host)return;if(!sel.getRangeAt(0).collapsed){try{document.execCommand('fontSize',false,'7')}catch{}document.querySelectorAll('.doc-page font[size="7"]').forEach(f=>{const s=document.createElement('span');s.style.fontSize=px+'px';s.innerHTML=f.innerHTML;f.replaceWith(s)})}else{const r=sel.getRangeAt(0),s=document.createElement('span');s.style.fontSize=px+'px';s.appendChild(document.createTextNode('\u200B'));r.insertNode(s);r.setStart(s.firstChild,1);r.collapse(true);sel.removeAllRanges();sel.addRange(r)}}
 let docCustomFonts=[];
 async function loadDocFont(file){if(!/\.(ttf|otf)$/i.test(file.name)){showToast('Gunakan file font TTF atau OTF.');return}let bytes;try{bytes=new Uint8Array(await file.arrayBuffer())}catch{showToast('File font tidak bisa dibaca.');return}const fam='paperly-'+Date.now().toString(36)+'-'+file.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');try{const face=new FontFace(fam,bytes.slice().buffer);await face.load();document.fonts.add(face)}catch{showToast('Font tidak bisa dimuat. Pastikan file TTF/OTF valid.');return}const label=file.name.replace(/\.(ttf|otf)$/i,'');docCustomFonts.push({label,family:fam,bytes});const sel=document.getElementById('docFont');const opt=document.createElement('option');opt.value=fam;opt.textContent=`${label} (kustom)`;sel.appendChild(opt);sel.value=fam;try{document.execCommand('fontName',false,fam)}catch{}showToast(`Font "${label}" siap dipakai di dokumen.`)}
 function insertDocSheet(){const tableHtml='<table class="doc-sheet"><tbody><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></tbody></table>';const {pages,range}=docActiveRange();let placed=false,skipTrailing=false;
@@ -1008,6 +1123,150 @@ function positionDocSheetBar(){if(!docSheetBar||!docSheetSelected)return;const r
 function hideDocSheetBar(){if(docSheetSelected)docSheetSelected.classList.remove('doc-sheet-selected');docSheetSelected=null;if(docSheetBar){docSheetBar.remove();docSheetBar=null}if(docSheetDrag){docSheetDrag.draggable='false';docSheetDrag=null}}
 function updateDocLabel(){const l=document.getElementById('docPageLabel');if(l)l.textContent=`${document.querySelectorAll('.doc-page').length} halaman`}
 function updateDocToolbarState(){document.querySelectorAll('[data-cmd]').forEach(b=>{try{b.classList.toggle('active',document.queryCommandState(b.dataset.cmd))}catch{}})}
+/* ===== Pengaturan tema (IndexedDB) dan dokumentasi pintasan dinamis ===== */
+function trapDialogFocus(container,event){
+  if(event.key!=='Tab')return;
+  const focusable=[...container.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]')].filter(el=>el.offsetParent!==null);
+  if(!focusable.length)return;
+  const first=focusable[0],last=focusable[focusable.length-1];
+  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+}
+function syncThemeSettingsUI(){
+  const modes=document.querySelectorAll('[data-theme-mode]');
+  modes.forEach(b=>b.setAttribute('aria-checked',String(b.dataset.themeMode===themeConfig.mode)));
+  const set=(id,key)=>{const el=document.getElementById(id);if(el)el.value=themeValue(key)};
+  set('themeAccent','accent');set('themeBackground','background');set('themeSurface','surface');set('themeText','text');
+  const radius=document.getElementById('themeRadius');
+  if(radius)radius.value=String(Number(themeConfig.radius)||0);
+  const out=document.getElementById('themeRadiusValue');
+  if(out)out.textContent=`${Number(themeConfig.radius)||0} px`;
+  document.querySelectorAll('[data-color-reset]').forEach(b=>{const active=!!themeConfig[b.dataset.colorReset];b.disabled=!active;b.style.opacity=active?'1':'.45'});
+}
+function openThemeSettings(){
+  const dlg=document.getElementById('themeSettings');if(!dlg)return;
+  themeReturnFocus=document.activeElement;
+  syncThemeSettingsUI();
+  dlg.classList.add('open');dlg.setAttribute('aria-hidden','false');
+  requestAnimationFrame(()=>document.getElementById('themeAccent')?.focus());
+}
+function closeThemeSettings(){
+  const dlg=document.getElementById('themeSettings');if(!dlg||!dlg.classList.contains('open'))return;
+  dlg.classList.remove('open');dlg.setAttribute('aria-hidden','true');
+  const target=themeReturnFocus;themeReturnFocus=null;
+  if(target&&document.contains(target)){try{target.focus({preventScroll:true})}catch{}}
+}
+function initThemeSettings(){
+  const dlg=document.getElementById('themeSettings');if(!dlg||dlg.dataset.bound)return;dlg.dataset.bound='1';
+  document.getElementById('settingsToggle')?.addEventListener('click',openThemeSettings);
+  document.getElementById('themeSettingsClose')?.addEventListener('click',closeThemeSettings);
+  document.getElementById('themeSettingsDone')?.addEventListener('click',closeThemeSettings);
+  dlg.addEventListener('click',e=>{if(e.target===dlg)closeThemeSettings()});
+  dlg.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeThemeSettings()}else trapDialogFocus(dlg,e)});
+  dlg.querySelectorAll('[data-theme-mode]').forEach(b=>b.addEventListener('click',()=>{themeConfig.mode=b.dataset.themeMode;applyThemeConfig();themePersist()}));
+  const bindColor=(id,key)=>{const el=document.getElementById(id);if(!el)return;el.addEventListener('input',()=>{themeConfig[key]=el.value;applyThemeConfig();themePersist()})};
+  bindColor('themeAccent','accent');bindColor('themeBackground','background');bindColor('themeSurface','surface');bindColor('themeText','text');
+  dlg.querySelectorAll('[data-color-reset]').forEach(b=>b.addEventListener('click',()=>{themeConfig[b.dataset.colorReset]='';applyThemeConfig();themePersist()}));
+  const radius=document.getElementById('themeRadius');
+  if(radius)radius.addEventListener('input',()=>{themeConfig.radius=Number(radius.value)||0;applyThemeConfig();themePersist()});
+  document.getElementById('themeResetAll')?.addEventListener('click',()=>{themeConfig={...THEME_DEFAULTS};applyThemeConfig();themePersist();if(typeof showToast==='function')showToast('Tema dikembalikan ke bawaan.')});
+}
+const IS_APPLE=/Mac|iPhone|iPad|iPod/i.test((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||navigator.userAgent||'');
+const SHORTCUT_REGISTRY=[
+  {id:'doc',title:'Pembuat PDF',hint:'Aktif saat fokus berada di halaman dokumen.',groups:[
+    {title:'Pemformatan teks',items:[
+      {keys:['mod','B'],label:'Tebal'},
+      {keys:['mod','I'],label:'Miring'},
+      {keys:['mod','U'],label:'Garis bawah'},
+      {keys:['mod','shift','X'],label:'Coret teks'},
+      {keys:['mod','shift','7'],label:'Daftar bernomor'},
+      {keys:['mod','shift','8'],label:'Daftar poin'},
+    ]},
+    {title:'Perataan paragraf',items:[
+      {keys:['mod','shift','L'],label:'Rata kiri'},
+      {keys:['mod','shift','E'],label:'Rata tengah'},
+      {keys:['mod','shift','R'],label:'Rata kanan'},
+      {keys:['mod','shift','J'],label:'Rata kiri-kanan'},
+    ]},
+    {title:'Bantuan',items:[
+      {keys:['mod','/'],label:'Buka dokumentasi pintasan'},
+      {keys:['Escape'],label:'Tutup dialog atau panel'},
+    ]},
+  ]},
+  {id:'sheet',title:'PDF Sheet',hint:'Aktif saat fokus berada di sel atau area sheet.',groups:[
+    {title:'Menyunting sel',items:[
+      {keys:['Enter'],label:'Simpan isi sel lalu turun'},
+      {keys:['shift','Enter'],label:'Simpan isi sel lalu naik'},
+      {keys:['Tab'],label:'Simpan isi sel lalu ke kanan'},
+      {keys:['F2'],label:'Edit sel yang dipilih'},
+      {keys:['Delete'],label:'Kosongkan sel terpilih'},
+      {keys:['mod','B'],label:'Tebal pada sel'},
+      {keys:['mod','I'],label:'Miring pada sel'},
+    ]},
+    {title:'Navigasi & lembar',items:[
+      {keys:['←','↑','→','↓'],label:'Pindah sel'},
+      {keys:['shift','←','↑','→','↓'],label:'Perluas pilihan sel'},
+      {keys:['Home'],label:'Awal baris'},
+      {keys:['End'],label:'Akhir baris'},
+      {keys:['PageUp'],label:'Naik 12 baris'},
+      {keys:['PageDown'],label:'Turun 12 baris'},
+    ]},
+    {title:'Perintah lembar',items:[
+      {keys:['mod','Z'],label:'Urungkan'},
+      {keys:['mod','Y'],label:'Ulangi'},
+      {keys:['mod','S'],label:'Buka pratinjau PDF'},
+      {keys:['mod','/'],label:'Buka dokumentasi pintasan'},
+    ]},
+  ]},
+];
+function shortcutKeyLabel(key){
+  if(key==='mod')return IS_APPLE?'⌘':'Ctrl';
+  if(key==='shift')return IS_APPLE?'⇧':'Shift';
+  if(key==='alt')return IS_APPLE?'⌥':'Alt';
+  if(/^[a-z]$/i.test(key))return key.toUpperCase();
+  return key;
+}
+let shortcutReturnFocus=null,shortcutTab='doc';
+function renderShortcutDocs(tabId){
+  const body=document.getElementById('shortcutBody');if(!body)return;
+  const entry=SHORTCUT_REGISTRY.find(x=>x.id===tabId)||SHORTCUT_REGISTRY[0];
+  body.innerHTML=entry.groups.map(group=>`<section class="shortcut-group"><h3>${group.title}</h3>${group.items.map(item=>`<div class="shortcut-row"><span>${item.label}</span><span class="shortcut-keys">${item.keys.map((key,index)=>`${index?'<span class="shortcut-plus">+</span>':''}<kbd>${shortcutKeyLabel(key)}</kbd>`).join('')}</span></div>`).join('')}</section>`).join('');
+  document.querySelectorAll('[data-shortcut-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.shortcutTab===entry.id)));
+  const title=document.getElementById('shortcutTitle');
+  if(title)title.textContent=`Pintasan ${entry.title}`;
+  const context=document.getElementById('shortcutContext');
+  if(context)context.textContent=`${entry.hint} Label tombol mengikuti ${IS_APPLE?'macOS':'Windows/Linux'}.`;
+}
+function openShortcutDialog(tab){
+  const dlg=document.getElementById('shortcutDialog');if(!dlg)return;
+  shortcutReturnFocus=document.activeElement;
+  shortcutTab=tab||shortcutTab||'doc';
+  renderShortcutDocs(shortcutTab);
+  dlg.classList.add('open');dlg.setAttribute('aria-hidden','false');
+  requestAnimationFrame(()=>document.getElementById('shortcutClose')?.focus());
+}
+function closeShortcutDialog(){
+  const dlg=document.getElementById('shortcutDialog');if(!dlg||!dlg.classList.contains('open'))return;
+  dlg.classList.remove('open');dlg.setAttribute('aria-hidden','true');
+  const target=shortcutReturnFocus;shortcutReturnFocus=null;
+  if(target&&document.contains(target)){try{target.focus({preventScroll:true})}catch{}}
+}
+function activeShortcutContext(){
+  if(document.getElementById('docWritePage')?.classList.contains('open'))return 'doc';
+  if(document.getElementById('sheetPage')?.classList.contains('open'))return 'sheet';
+  return 'doc';
+}
+function initShortcutDialog(){
+  const dlg=document.getElementById('shortcutDialog');if(!dlg||dlg.dataset.bound)return;dlg.dataset.bound='1';
+  dlg.addEventListener('click',e=>{if(e.target===dlg)closeShortcutDialog()});
+  document.getElementById('shortcutClose')?.addEventListener('click',closeShortcutDialog);
+  document.querySelectorAll('[data-shortcuts]').forEach(b=>b.addEventListener('click',()=>openShortcutDialog(activeShortcutContext())));
+  dlg.querySelectorAll('[data-shortcut-tab]').forEach(b=>b.addEventListener('click',()=>{shortcutTab=b.dataset.shortcutTab;renderShortcutDocs(shortcutTab)}));
+  dlg.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeShortcutDialog()}else trapDialogFocus(dlg,e)});
+  document.addEventListener('keydown',e=>{
+    if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key==='/'){e.preventDefault();openShortcutDialog(activeShortcutContext())}
+  });
+}
 /* ===== Halaman tulis khusus Pembuat PDF ===== */
 let docLeaveReturnFocus=null, docExportToken=0;
 function openDocPage(){closeOtherWorkspaces('doc');initDocBuilder();const pg=document.getElementById('docWritePage');pg.classList.add('open');pg.setAttribute('aria-hidden','false');document.body.classList.add('doc-writing');applyDocLayoutToPreview();document.getElementById('docError').classList.remove('show');setTimeout(()=>{const p=document.querySelector('.doc-page');if(p)p.focus({preventScroll:true})},60)}
@@ -1221,7 +1480,7 @@ if(run!==processRun)return;if(previewReady)showToast('PDF hasil siap diperiksa. 
 
 document.addEventListener('click',e=>{const brand=e.target.closest('.brand,.topbar-brand');if(!brand)return;brand.classList.remove('logo-click');void brand.offsetWidth;brand.classList.add('logo-click')});
 document.addEventListener('animationend',e=>{if(e.animationName!=='logo-pop')return;const brand=e.target.closest('.brand.logo-click,.topbar-brand.logo-click');if(brand)brand.classList.remove('logo-click')});
-document.getElementById('modalAction').addEventListener('click',processTool);document.getElementById('modalClose').addEventListener('click',requestCloseModal);document.getElementById('modalCancel').addEventListener('click',requestCloseModal);modal.addEventListener('click',e=>{if(e.target===modal)requestCloseModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(sidebarOpen){setSidebarOpen(false,{restoreFocus:true});return}if(document.getElementById('editorLeaveDialog').classList.contains('open')){e.preventDefault();closeEditorLeaveDialog();return}if(document.getElementById('backupHistory')?.classList.contains('open')){e.preventDefault();closeBackupHistory();return}if(editPageIsOpen()){e.preventDefault();if(editorHasChanges())openEditorLeaveDialog(()=>closeEditPage());else closeEditPage();return}if(document.getElementById('sheetLeaveDialog').classList.contains('open')){e.preventDefault();closeSheetLeaveDialog();return}if(document.getElementById('sheetPage').classList.contains('open')){e.preventDefault();openSheetLeaveDialog();return}if(document.getElementById('docLeaveDialog').classList.contains('open')){e.preventDefault();closeDocLeaveDialog();return}if(document.getElementById('docWritePage').classList.contains('open')){e.preventDefault();openDocLeaveDialog();return}requestCloseModal()}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.getElementById('toolSearch').focus()}});
+document.getElementById('modalAction').addEventListener('click',processTool);document.getElementById('modalClose').addEventListener('click',requestCloseModal);document.getElementById('modalCancel').addEventListener('click',requestCloseModal);modal.addEventListener('click',e=>{if(e.target===modal)requestCloseModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.getElementById('shortcutDialog')?.classList.contains('open')){e.preventDefault();closeShortcutDialog();return}if(document.getElementById('themeSettings')?.classList.contains('open')){e.preventDefault();closeThemeSettings();return}if(sidebarOpen){setSidebarOpen(false,{restoreFocus:true});return}if(document.getElementById('editorLeaveDialog').classList.contains('open')){e.preventDefault();closeEditorLeaveDialog();return}if(document.getElementById('backupHistory')?.classList.contains('open')){e.preventDefault();closeBackupHistory();return}if(editPageIsOpen()){e.preventDefault();if(editorHasChanges())openEditorLeaveDialog(()=>closeEditPage());else closeEditPage();return}if(document.getElementById('sheetLeaveDialog').classList.contains('open')){e.preventDefault();closeSheetLeaveDialog();return}if(document.getElementById('sheetPage').classList.contains('open')){e.preventDefault();openSheetLeaveDialog();return}if(document.getElementById('docLeaveDialog').classList.contains('open')){e.preventDefault();closeDocLeaveDialog();return}if(document.getElementById('docWritePage').classList.contains('open')){e.preventDefault();openDocLeaveDialog();return}requestCloseModal()}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.getElementById('toolSearch').focus()}});
 document.getElementById('editorLeaveCancel').addEventListener('click',()=>closeEditorLeaveDialog());
 document.getElementById('editorLeaveConfirm').addEventListener('click',()=>{const nextAction=closeEditorLeaveDialog(false);editor.items={};editor.selected=null;redrawEditorInk();updateEditorChrome();if(nextAction)nextAction();else if(editPageIsOpen())closeEditPage();else closeModal(false)});
 document.getElementById('editorLeaveDialog').addEventListener('click',e=>{if(e.target===e.currentTarget)closeEditorLeaveDialog()});
@@ -1418,6 +1677,7 @@ function sheetCancelEdit(){if(!sheet.editing)return;sheet.editing=null;sheet.edi
 function sheetApplyFormula(){if(sheet.editing)sheetCommitEdit();const f=document.getElementById('sheetFormula');if(!f)return;sheetSetValue(sheet.sel.r,sheet.sel.c,f.value,true);toggleSheetFormulaMenu(false);sheetFocusActive()}
 function sheetApplyRangeStyle(mutator){const g=sheetNormRange();sheetPushHistory();for(let r=g.r1;r<=g.r2;r++)for(let c=g.c1;c<=g.c2;c++){const key=sheetKey(r,c);let cell=sheet.cells[key];if(!cell){cell={v:'',s:{}}}cell.s=cell.s||{};mutator(cell.s,{r,c,r1:g.r1,r2:g.r2,c1:g.c1,c2:g.c2});if((cell.v===''||cell.v==null)&&!Object.keys(cell.s).length)delete sheet.cells[key];else sheet.cells[key]=cell}sheetRefresh()}
 function sheetToggleStyle(prop){if(sheet.editing)sheetCommitEdit();const style=sheet.cells[sheetKey(sheet.sel.r,sheet.sel.c)]&&sheet.cells[sheetKey(sheet.sel.r,sheet.sel.c)].s||{};const next=!style[prop];sheetApplyRangeStyle(s=>{if(next)s[prop]=1;else delete s[prop]})}
+function sheetToggleStyleShortcut(prop){const editing=sheet.editing?{r:sheet.editing.r,c:sheet.editing.c}:null;if(editing)sheetCommitEdit(null,false);sheetToggleStyle(prop);if(editing){sheetSelect(editing.r,editing.c,false);sheetBeginEdit(editing.r,editing.c)}}
 function sheetAlign(mode){if(sheet.editing)sheetCommitEdit();sheetApplyRangeStyle(s=>{if(mode==='left')delete s.align;else s.align=mode})}
 function sheetClearRange(){if(sheet.editing)sheetCommitEdit();const g=sheetNormRange();sheetPushHistory();for(let r=g.r1;r<=g.r2;r++)for(let c=g.c1;c<=g.c2;c++)delete sheet.cells[sheetKey(r,c)];sheetRefresh();sheetFocusActive()}
 function sheetShiftRefs(raw,kind,index,delta){if(!raw.startsWith('='))return raw;return raw.replace(/(?<![A-Za-z0-9_])(\$?)([A-Za-z]{1,3})(\$?)(\d+)(?![A-Za-z0-9_])/g,(full,dcol,col,drow,row)=>{if(kind==='row'){const rn=+row;if(delta<0&&rn===index)return '#REF!';return dcol+col+drow+(rn>=index?rn+delta:rn)}const cn=sheetColIndex(col)+1;if(delta<0&&cn===index)return '#REF!';return dcol+sheetColName(cn>=index?cn+delta-1:cn-1)+drow+row})}
@@ -1793,11 +2053,11 @@ window.addEventListener('pointerup',()=>{sheet.dragging=false});
  grid.addEventListener('dblclick',e=>{const cgrip=e.target.closest('[data-colgrip]');if(cgrip){e.preventDefault();sheetAutoFitCol(+cgrip.dataset.colgrip);return}const rgrip=e.target.closest('[data-rowgrip]');if(rgrip){e.preventDefault();sheetAutoFitRow(+rgrip.dataset.rowgrip);return}});
 grid.addEventListener('dblclick',e=>{const td=e.target.closest('.sheet-cell');if(!td)return;clearTimeout(sheet.touchTimer);sheet.touchTap=null;sheetBeginEdit(+td.dataset.r,+td.dataset.c)});
 page.addEventListener('focusin',e=>{if(!sheet.editing)return;const td=sheetCellNode(sheet.editing.r,sheet.editing.c);if(td&&(e.target===td||td.contains(e.target)))return;sheetCommitEdit(null,false)});
-page.addEventListener('keydown',e=>{if(sheet.editing){if(e.key==='Enter'){e.preventDefault();e.stopPropagation();sheetCommitEdit(e.shiftKey?'up':'down');return}if(e.key==='Tab'){e.preventDefault();e.stopPropagation();sheetCommitEdit(e.shiftKey?'left':'right');return}if(e.key==='Escape'){e.preventDefault();e.stopPropagation();sheetCancelEdit();return}if(e.key==='Delete')return;return}const target=e.target;if(target&&target.closest&&target.closest('#sheetFormulaMenu'))return;if(target&&target.matches&&target.matches('input,select,textarea')){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(target.id==='sheetFormula')sheetSyncFormula(true);target.blur()}return}if(e.ctrlKey||e.metaKey){const k=e.key.toLowerCase();if(k==='z'){e.preventDefault();if(e.shiftKey)sheetRedo();else sheetUndo();return}if(k==='y'){e.preventDefault();sheetRedo();return}if(k==='s'){e.preventDefault();document.getElementById('sheetExport').click();return}return}if(e.key==='ArrowUp'||e.key==='ArrowDown'||e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const dr=e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0,dc=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;sheetMove(dr,dc,e.shiftKey);sheetFocusActive();return}if(e.key==='Enter'){e.preventDefault();sheetMove(e.shiftKey?-1:1,0,false);sheetFocusActive();return}if(e.key==='Tab'){e.preventDefault();sheetMove(0,e.shiftKey?-1:1,false);sheetFocusActive();return}if(e.key==='Home'){e.preventDefault();sheetSelect(sheet.sel.r,0,e.shiftKey);sheetFocusActive();return}if(e.key==='End'){e.preventDefault();sheetSelect(sheet.sel.r,sheet.cols-1,e.shiftKey);sheetFocusActive();return}if(e.key==='PageDown'){e.preventDefault();sheetMove(12,0,e.shiftKey);sheetFocusActive();return}if(e.key==='PageUp'){e.preventDefault();sheetMove(-12,0,e.shiftKey);sheetFocusActive();return}if(e.key==='F2'){e.preventDefault();sheetBeginEdit(sheet.sel.r,sheet.sel.c);return}if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();sheetClearRange();return}if(e.key.length===1&&!e.altKey){e.preventDefault();sheetBeginEdit(sheet.sel.r,sheet.sel.c,e.key)}});
+page.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&['b','i'].includes(e.key.toLowerCase())){e.preventDefault();e.stopPropagation();sheetToggleStyleShortcut(e.key.toLowerCase()==='b'?'b':'i');return}if(sheet.editing){if(e.key==='Enter'){e.preventDefault();e.stopPropagation();sheetCommitEdit(e.shiftKey?'up':'down');return}if(e.key==='Tab'){e.preventDefault();e.stopPropagation();sheetCommitEdit(e.shiftKey?'left':'right');return}if(e.key==='Escape'){e.preventDefault();e.stopPropagation();sheetCancelEdit();return}if(e.key==='Delete')return;return}const target=e.target;if(target&&target.closest&&target.closest('#sheetFormulaMenu'))return;if(target&&target.matches&&target.matches('input,select,textarea')){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(target.id==='sheetFormula')sheetSyncFormula(true);target.blur()}return}if(e.ctrlKey||e.metaKey){const k=e.key.toLowerCase();if(k==='b'){e.preventDefault();sheetToggleStyle('b');return}if(k==='i'){e.preventDefault();sheetToggleStyle('i');return}if(k==='z'){e.preventDefault();if(e.shiftKey)sheetRedo();else sheetUndo();return}if(k==='y'){e.preventDefault();sheetRedo();return}if(k==='s'){e.preventDefault();document.getElementById('sheetExport').click();return}return}if(e.key==='ArrowUp'||e.key==='ArrowDown'||e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const dr=e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0,dc=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;sheetMove(dr,dc,e.shiftKey);sheetFocusActive();return}if(e.key==='Enter'){e.preventDefault();sheetMove(e.shiftKey?-1:1,0,false);sheetFocusActive();return}if(e.key==='Tab'){e.preventDefault();sheetMove(0,e.shiftKey?-1:1,false);sheetFocusActive();return}if(e.key==='Home'){e.preventDefault();sheetSelect(sheet.sel.r,0,e.shiftKey);sheetFocusActive();return}if(e.key==='End'){e.preventDefault();sheetSelect(sheet.sel.r,sheet.cols-1,e.shiftKey);sheetFocusActive();return}if(e.key==='PageDown'){e.preventDefault();sheetMove(12,0,e.shiftKey);sheetFocusActive();return}if(e.key==='PageUp'){e.preventDefault();sheetMove(-12,0,e.shiftKey);sheetFocusActive();return}if(e.key==='F2'){e.preventDefault();sheetBeginEdit(sheet.sel.r,sheet.sel.c);return}if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();sheetClearRange();return}if(e.key.length===1&&!e.altKey){e.preventDefault();sheetBeginEdit(sheet.sel.r,sheet.sel.c,e.key)}});
 page.addEventListener('copy',e=>{if(sheet.editing||(e.target&&e.target.matches&&e.target.matches('input,textarea')))return;const text=sheetRangeTSV();if(!text)return;e.clipboardData.setData('text/plain',text);e.preventDefault()});
 page.addEventListener('cut',e=>{if(sheet.editing||(e.target&&e.target.matches&&e.target.matches('input,textarea')))return;const text=sheetRangeTSV();if(!text)return;e.clipboardData.setData('text/plain',text);e.preventDefault();sheetClearRange()});
 page.addEventListener('paste',e=>{const text=(e.clipboardData||window.clipboardData).getData('text/plain');if(!text)return;if(sheet.editing){e.preventDefault();document.execCommand('insertText',false,text);return}if(e.target&&e.target.matches&&e.target.matches('input,textarea'))return;e.preventDefault();sheetPasteTSV(text)});
-tools.addEventListener('click',e=>{const b=e.target.closest('[data-sact]');if(!b)return;if(sheet.editing)sheetCommitEdit();const act=b.dataset.sact;if(act==='undo')sheetUndo();else if(act==='redo')sheetRedo();else if(act==='bold')sheetToggleStyle('b');else if(act==='italic')sheetToggleStyle('i');else if(act==='align-left')sheetAlign('left');else if(act==='align-center')sheetAlign('center');else if(act==='align-right')sheetAlign('right');else if(act==='fill-none')sheetApplyRangeStyle(s=>{delete s.bg});else if(act==='row-add')sheetInsertRow();else if(act==='col-add')sheetInsertCol();else if(act==='row-del')sheetDeleteRow();else if(act==='col-del')sheetDeleteCol();else if(act==='clear')sheetClearRange();else if(act==='wrap')sheetToggleWrap();else if(act==='merge')sheetMergeSelection()});
+tools.addEventListener('click',e=>{const b=e.target.closest('[data-sact]');if(!b)return;const act=b.dataset.sact;if(act==='shortcuts'){openShortcutDialog('sheet');return}if(sheet.editing)sheetCommitEdit();if(act==='undo')sheetUndo();else if(act==='redo')sheetRedo();else if(act==='bold')sheetToggleStyle('b');else if(act==='italic')sheetToggleStyle('i');else if(act==='align-left')sheetAlign('left');else if(act==='align-center')sheetAlign('center');else if(act==='align-right')sheetAlign('right');else if(act==='fill-none')sheetApplyRangeStyle(s=>{delete s.bg});else if(act==='row-add')sheetInsertRow();else if(act==='col-add')sheetInsertCol();else if(act==='row-del')sheetDeleteRow();else if(act==='col-del')sheetDeleteCol();else if(act==='clear')sheetClearRange();else if(act==='wrap')sheetToggleWrap();else if(act==='merge')sheetMergeSelection()});
 document.getElementById('sheetBorder').addEventListener('change',e=>{if(sheet.editing)sheetCommitEdit();const mode=e.target.value;sheetApplyRangeStyle((s,pos)=>{if(mode==='none'){delete s.bd;return}s.bd=s.bd||{};const b=s.bd;if(mode==='all'){b.t=b.r=b.b=b.l=1}else if(mode==='outer'){if(pos.r===pos.r1)b.t=1;if(pos.r===pos.r2)b.b=1;if(pos.c===pos.c1)b.l=1;if(pos.c===pos.c2)b.r=1}else if(mode==='inner'){if(pos.r>pos.r1)b.t=1;if(pos.r<pos.r2)b.b=1;if(pos.c>pos.c1)b.l=1;if(pos.c<pos.c2)b.r=1}else if(mode==='bottom'){b.b=1}if(!b.t&&!b.r&&!b.b&&!b.l)delete s.bd})});
 document.getElementById('sheetFormat').addEventListener('change',e=>{if(sheet.editing)sheetCommitEdit();const fmt=e.target.value;sheetApplyRangeStyle(s=>{if(fmt==='auto')delete s.fmt;else s.fmt=fmt})});
 const textColor=document.getElementById('sheetTextColor'),fillColor=document.getElementById('sheetFillColor');textColor.addEventListener('input',()=>textColor.closest('.sheet-color').style.setProperty('--swatch',textColor.value));fillColor.addEventListener('input',()=>fillColor.closest('.sheet-color').style.setProperty('--swatch',fillColor.value));textColor.addEventListener('change',()=>{if(sheet.editing)sheetCommitEdit();sheetApplyRangeStyle(s=>{s.color=textColor.value})});fillColor.addEventListener('change',()=>{if(sheet.editing)sheetCommitEdit();const bg=fillColor.value,n=parseInt(bg.slice(1),16),lum=((n>>16&255)*.299+(n>>8&255)*.587+(n&255)*.114)/255;sheetApplyRangeStyle(s=>{s.bg=bg;if(!s.color)s.color=lum>.55?'#3a3019':'#fffaf0'})});
@@ -3288,5 +3548,7 @@ async function offlineStart(){
   if(!records||!records.length)return;
   if(records.length)setTimeout(()=>offlineShowPrompt(records),650);
 }
+initThemeSettings();
+initShortcutDialog();
 initEditPage();
 offlineStart();
