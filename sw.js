@@ -1,11 +1,11 @@
 /* Paperly — cache aset antarmuka untuk pemakaian offline.
    Dokumen pengguna tidak disimpan di sini; salinan dokumen ada di IndexedDB (lihat app.js). */
-const CACHE_NAME='paperly-ui-v61';
+const CACHE_NAME='paperly-ui-v62';
 const MAX_ENTRIES=120;
 const MAX_AGE=30*24*60*60*1000;
 
 const PRECACHE=[
-  './','./index.html','./favicon.svg','./styles.css?v=59','./app.js?v=59',
+  './','./index.html','./favicon.svg','./styles.css?v=62','./app.js?v=62',
   './vendor/pdf-lib.min.js','./vendor/pdf-lib-cantoo.min.js','./vendor/pdf.min.js',
   './vendor/pdf.worker.min.js','./vendor/fflate.js','./vendor/fontkit.umd.min.js',
   './vendor/sql-wasm.js','./vendor/sql-wasm.wasm','./vendor/srgb.icc',
