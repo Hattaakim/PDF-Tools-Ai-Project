@@ -1,6 +1,6 @@
 /* Paperly — cache aset antarmuka untuk pemakaian offline.
    Dokumen pengguna tidak disimpan di sini; salinan dokumen ada di IndexedDB (lihat app.js). */
-const CACHE_NAME='paperly-ui-v59';
+const CACHE_NAME='paperly-ui-v61';
 const MAX_ENTRIES=120;
 const MAX_AGE=30*24*60*60*1000;
 
