@@ -55,11 +55,24 @@ Dokumentasi pintasan di dalam aplikasi dibuat dari registri yang sama dengan pen
 Tombol **⚙** di topbar membuka pengaturan tema:
 
 - Mode **Terang**, **Gelap**, atau **Ikuti sistem**.
-- Warna **aksen**, **latar**, **permukaan kartu**, **teks**, dan **garis/border** dapat dipilih bebas dengan pemilih warna, bukan hanya templat bawaan.
-- Sudut komponen dapat diatur lewat slider, dan setiap warna bisa dikembalikan sendiri atau seluruh tema direset.
-- Setiap perubahan langsung berlaku menyeluruh: navigasi, kartu alat, modal, pengaturan, Pembuat PDF, PDF Sheet, Edit PDF, Database SQLite, hingga halaman awal tiap ruang kerja ikut memakai aksen, border, dan sudut yang sama. Mengubah sudut saja atau warna border saja juga mengaktifkan tema kustom.
+- Satu **widget spektrum warna** menggantikan pengaturan warna satu per satu. Pilih warna dengan menggeser spektrum atau ketuk salah satu **saran warna** yang muncul; saran diurutkan secara dinamis setiap kali aplikasi dibuka. Saran dan urutan terakhir dapat disimpan di IndexedDB.
+- Dari satu warna pilihan, aplikasi menghasilkan dan menyelaraskan otomatis **aksen, latar, permukaan kartu, teks, dan garis/border**. Tidak perlu mengatur warna manual satu per satu; palet dipilih agar hierarki dan kontras tetap konsisten.
+- Sudut komponen dapat diatur lewat slider; seluruh tema dapat direset. Mengubah warna dasar atau sudut juga mengaktifkan tema kustom.
+- Setiap perubahan langsung berlaku menyeluruh: navigasi, kartu alat, modal, pengaturan, Pembuat PDF, PDF Sheet, Edit PDF, Database SQLite, hingga halaman awal tiap ruang kerja ikut memakai aksen, border, dan sudut yang sama.
 - Pengaturan disimpan otomatis di IndexedDB (`paperly-theme`, object store `settings`, key `theme`) agar rapi dan tetap ada setelah halaman dimuat ulang. Salinan ringan di `localStorage` dipakai supaya tema langsung tampil sebelum IndexedDB selesai dibaca.
 - Penerapan tema bersifat global tanpa pengecualian: warna dasar, ikon alat, border, kartu, modal, tabel, pratinjau, teks bergradasi, hingga scrim dialog ikut memakai token tema yang sama. Aturan mode gelap yang memakai warna hardcoded ditimpa oleh lapisan penegakan tema di akhir `styles.css`.
+
+| Spektrum & saran (desktop) | Pengaturan (mobile) |
+| --- | --- |
+| ![Spektrum warna dan saran di desktop](docs/preview/spectrum-theme-settings-desktop.png) | ![Spektrum warna dan saran di mobile](docs/preview/spectrum-theme-settings-mobile.png) |
+
+| Tema diterapkan otomatis | Beranda utama desktop |
+| --- | --- |
+| ![Seluruh warna disesuaikan otomatis](docs/preview/spectrum-color-desktop.png) | ![Beranda utama desktop](docs/preview/main-page-desktop.png) |
+
+| Beranda utama mobile |
+| --- |
+| ![Beranda utama mobile](docs/preview/main-page-mobile.png) |
 
 ### Tema berdasarkan waktu
 
@@ -81,11 +94,21 @@ Sakelar **Tema berdasarkan waktu** di pengaturan tema membuat seluruh aplikasi m
 
 ### Transparansi data di perangkat
 
-Menu **Penyimpanan** di sidebar (atau tombol **Buka transparansi penyimpanan** di pengaturan tema) menampilkan isi IndexedDB dalam bahasa sederhana:
+**Halaman Penyimpanan** di sidebar (atau tautan **Buka halaman penyimpanan** di pengaturan tema) menampilkan isi IndexedDB dalam satu halaman dinamis, bukan pop-up. Halaman ini tidak mengirim data ke mana pun dan bisa dimuat ulang kapan saja.
 
-- **Tema & tampilan** — ringkasan mode, warna, dan sudut yang tersimpan, lengkap dengan waktu perubahan terakhir. Saat tema waktu aktif, ringkasan menampilkan nama pita, mode otomatis, dan palet langit yang sedang dipakai.
-- **Cadangan pekerjaan** — daftar salinan otomatis per fitur beserta waktu, ukuran, dan status otomatis/manual, ditambah perkiraan pemakaian kuota browser.
-- Setiap bagian punya tombol **Reset tema**, **Hapus semua cadangan**, dan **Hapus semua data** dengan konfirmasi dua langkah. Penghapusan hanya menyentuh data aplikasi di browser, bukan file asli di perangkat.
+- Ringkasan data, kartu **Tema & tampilan**, kartu **Cadangan pekerjaan**, dan perkiraan pemakaian/kuota browser.
+- **Tree view** yang bisa dilipat memetakan database → object store → record → field. Klik cabang untuk melihat key, tema warna, `updatedAt`, `savedAt`, ukuran, konten cadangan, preferensi, dan objek `data` bila tersedia. Nilai besar atau biner diringkas agar tree tetap rapi.
+- **Tema & tampilan** — ringkasan mode, warna dasar, aksen, latar, permukaan, teks, border, sudut, dan waktu perubahan. Saat tema waktu aktif, ringkasan menampilkan nama pita, mode otomatis, dan palet langit yang sedang dipakai.
+- **Cadangan pekerjaan** — salinan otomatis per fitur beserta waktu, ukuran, dan data yang tersimpan, ditambah preferensi kecil di object store yang sama.
+- Reset bertahap dengan konfirmasi dua langkah: **Reset tema**, **Hapus semua cadangan**, atau **Hapus semua data**. Penghapusan hanya menyentuh data aplikasi di browser, bukan file asli di perangkat.
+
+| Halaman Penyimpanan desktop | Halaman Penyimpanan mobile |
+| --- | --- |
+| ![Halaman Penyimpanan dengan ringkasan di desktop](docs/preview/storage-page-desktop.png) | ![Halaman Penyimpanan di mobile](docs/preview/storage-page-mobile.png) |
+
+| Tree view data |
+| --- |
+| ![Tree view database, object store, record, dan field](docs/preview/storage-tree-desktop.png) |
 
 ## Database File (SQLite)
 
