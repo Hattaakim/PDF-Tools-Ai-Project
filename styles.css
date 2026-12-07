@@ -2985,6 +2985,52 @@ body[data-custom-theme="on"]{
   --th-muted:color-mix(in srgb,var(--th-text) 60%,var(--th-surface));
   --th-accent-soft:color-mix(in srgb,var(--th-accent) 16%,var(--th-surface));
   --th-accent-line:color-mix(in srgb,var(--th-accent) 40%,var(--th-surface));
+  /* Peta ulang token lama agar komponen yang belum punya aturan eksplisit
+     ikut berubah: warna dasar, ikon, border, kaca, dan bayangan. */
+  --ink:var(--th-text);
+  --muted:var(--th-muted);
+  --blue:var(--th-accent);
+  --line:var(--th-border);
+  --paper:var(--th-surface);
+  --mint:color-mix(in srgb,var(--th-accent) 16%,var(--th-surface));
+  --lilac:color-mix(in srgb,var(--th-accent) 9%,var(--th-surface));
+  --peach:color-mix(in srgb,var(--th-accent) 20%,var(--th-surface));
+  --shadow:0 10px 32px color-mix(in srgb,var(--th-text) 8%,transparent);
+  --ui-bg:var(--th-bg);
+  --ui-ink:var(--th-text);
+  --ui-muted:var(--th-muted);
+  --ui-gold:var(--th-accent);
+  --ui-gold-soft:var(--th-accent-soft);
+  --ui-line:var(--th-border);
+  --ui-stroke:color-mix(in srgb,var(--th-border) 72%,transparent);
+  --ui-glass:color-mix(in srgb,var(--th-surface) 72%,transparent);
+  --ui-glass-strong:color-mix(in srgb,var(--th-surface) 92%,transparent);
+  --ui-shadow:0 26px 64px -46px color-mix(in srgb,var(--th-text) 32%,transparent);
+  --ui-shadow-card:0 18px 38px -32px color-mix(in srgb,var(--th-text) 26%,transparent);
+  --tone-page:var(--th-bg);
+  --tone-page-edge:color-mix(in srgb,var(--th-bg) 88%,var(--th-surface));
+  --tone-ink:var(--th-text);
+  --tone-ink-soft:var(--th-text);
+  --tone-muted:var(--th-muted);
+  --tone-gold:var(--th-accent);
+  --tone-gold-ink:var(--th-accent);
+  --tone-surface:color-mix(in srgb,var(--th-surface) 82%,transparent);
+  --tone-surface-soft:color-mix(in srgb,var(--th-surface) 66%,transparent);
+  --tone-stroke:color-mix(in srgb,var(--th-border) 68%,transparent);
+  --tone-edge:var(--th-border);
+  --tone-inner:inset 0 1px 0 color-mix(in srgb,var(--th-surface) 82%,transparent);
+  --tone-shadow:0 26px 60px -46px color-mix(in srgb,var(--th-text) 34%,transparent);
+  --tone-card-shadow:0 16px 34px -30px color-mix(in srgb,var(--th-text) 26%,transparent);
+  --gold-050:color-mix(in srgb,var(--th-accent) 5%,var(--th-surface));
+  --gold-100:color-mix(in srgb,var(--th-accent) 10%,var(--th-surface));
+  --gold-200:color-mix(in srgb,var(--th-accent) 18%,var(--th-surface));
+  --gold-300:color-mix(in srgb,var(--th-accent) 32%,var(--th-surface));
+  --gold-400:color-mix(in srgb,var(--th-accent) 55%,var(--th-surface));
+  --gold-500:var(--th-accent);
+  --gold-600:color-mix(in srgb,var(--th-accent) 82%,#000);
+  --gold-700:color-mix(in srgb,var(--th-accent) 66%,#000);
+  --gold-ink:color-mix(in srgb,var(--th-accent) 58%,var(--th-text));
+  --gold-sheen:linear-gradient(115deg,color-mix(in srgb,var(--th-accent) 70%,#000),var(--th-accent) 26%,color-mix(in srgb,var(--th-accent) 55%,#fff) 50%,var(--th-accent) 74%,color-mix(in srgb,var(--th-accent) 70%,#000));
   background:var(--th-bg);
   color:var(--th-text);
 }
@@ -3455,3 +3501,344 @@ body[data-custom-theme="on"] .storage-records,body[data-custom-theme="on"] .stor
 body[data-custom-theme="on"] .storage-confirm{background:var(--th-accent-soft);border-color:var(--th-accent-line)}
 body[data-custom-theme="on"] .storage-confirm strong{color:var(--th-text)}
 body[data-custom-theme="on"] .storage-confirm span{color:var(--th-muted)}
+
+/* ===== Tema berdasarkan waktu + kontrol pengaturan ===== */
+body[data-custom-theme="on"]::selection{background:var(--th-accent-soft);color:var(--th-text)}
+body[data-custom-theme="on"][data-time-theme="on"]{
+  background:
+    radial-gradient(1100px 720px at 88% -10%,var(--th-accent-soft),transparent 62%),
+    radial-gradient(900px 640px at -8% 112%,color-mix(in srgb,var(--th-accent) 10%,transparent),transparent 60%),
+    var(--th-bg);
+}
+body[data-custom-theme="on"][data-time-theme="on"] .main-content{background:transparent}
+body[data-custom-theme="on"][data-time-theme="on"] .ambient{opacity:.34}
+
+.settings-toggle-row{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.settings-toggle-copy{display:grid;gap:4px;min-width:0}
+.settings-toggle-copy .settings-label{display:block;justify-content:flex-start}
+.theme-switch{flex-shrink:0;width:46px;height:26px;padding:0;border:1px solid #e7dcc5;border-radius:999px;background:#eee6d5;cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s}
+.theme-switch-track{position:relative;display:block;width:100%;height:100%}
+.theme-switch-thumb{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(83,64,26,.28);transition:transform .22s cubic-bezier(.22,1,.36,1)}
+.theme-switch[aria-checked="true"]{background:var(--th-accent,#b2882c);border-color:transparent}
+.theme-switch[aria-checked="true"] .theme-switch-thumb{transform:translateX(20px)}
+.theme-switch:focus-visible{outline:2px solid var(--th-accent,#b2882c);outline-offset:2px}
+.theme-switch:hover{box-shadow:0 0 0 3px color-mix(in srgb,var(--th-accent,#b2882c) 16%,transparent)}
+.theme-time-status{margin:0;font-size:9.5px;line-height:1.5;color:#8a7e66;padding:7px 9px;border:1px dashed #eee7da;border-radius:8px;background:#fdfcf9}
+.theme-time-swatches{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.theme-time-swatches[hidden]{display:none}
+.theme-time-swatch{width:24px;height:24px;border-radius:8px;border:1px solid rgba(83,64,26,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.theme-mode:disabled,.theme-color-field input:disabled,.theme-color-reset:disabled{cursor:not-allowed}
+.theme-mode:disabled{opacity:.5}
+body[data-custom-theme="on"] .settings-toggle-row .settings-hint{color:var(--th-muted)}
+body[data-custom-theme="on"] .theme-switch{background:color-mix(in srgb,var(--th-surface) 78%,var(--th-bg));border-color:var(--th-border)}
+body[data-custom-theme="on"] .theme-switch[aria-checked="true"]{background:var(--th-accent);border-color:transparent}
+body[data-custom-theme="on"] .theme-switch-thumb{background:var(--th-surface);box-shadow:0 2px 6px color-mix(in srgb,var(--th-text) 30%,transparent)}
+body[data-custom-theme="on"] .theme-time-status{background:color-mix(in srgb,var(--th-surface) 92%,var(--th-bg));border-color:var(--th-border);color:var(--th-muted)}
+body[data-custom-theme="on"] .theme-time-swatch{border-color:var(--th-border)}
+body[data-theme="dark"] .theme-time-status{background:#342d1e;border-color:#5b523e;color:#9b8b69}
+body[data-theme="dark"] .theme-switch{background:#4a4029;border-color:#5b523e}
+body[data-theme="dark"] .theme-switch[aria-checked="true"]{background:var(--th-accent,#d8a83f);border-color:transparent}
+body[data-theme="dark"] .theme-switch-thumb{background:#f4efe5}
+
+/* ===== Penegakan tema global =====
+   Beberapa aturan mode gelap memakai selektor lebih spesifik atau warna
+   cokelat hardcoded. Blok ini memastikan saat tema kustom/waktu aktif,
+   dasar kartu, tautan cepat, grup alat, dan ilustrasi tetap mengikuti
+   token tema — tanpa terkecuali. */
+body[data-custom-theme="on"][data-theme] .tool-card,
+body[data-custom-theme="on"][data-theme] .tool-group .tool-card{
+  background:color-mix(in srgb,var(--th-surface) 90%,transparent);
+  border-color:var(--th-border);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--th-surface) 70%,transparent),0 16px 34px -30px color-mix(in srgb,var(--th-text) 30%,transparent);
+  color:var(--th-text);
+}
+body[data-custom-theme="on"][data-theme] .tool-card:hover,
+body[data-custom-theme="on"][data-theme] .tool-group .tool-card:hover{
+  background:var(--th-surface);
+  border-color:var(--th-accent-line);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--th-surface) 80%,transparent),0 22px 40px -28px color-mix(in srgb,var(--th-text) 34%,transparent);
+}
+body[data-custom-theme="on"][data-theme] .tool-group{
+  background:color-mix(in srgb,var(--th-surface) 64%,transparent);
+  border-color:var(--th-border);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--th-surface) 60%,transparent),0 22px 52px -48px color-mix(in srgb,var(--th-text) 30%,transparent);
+}
+body[data-custom-theme="on"][data-theme] .quick-link{
+  background:color-mix(in srgb,var(--th-surface) 62%,transparent);
+  border-color:var(--th-border);
+  color:var(--th-muted);
+}
+body[data-custom-theme="on"][data-theme] .quick-link:hover{
+  background:var(--th-surface);
+  border-color:var(--th-accent-line);
+  color:var(--th-text);
+}
+body[data-custom-theme="on"][data-theme] .quick-link .quick-icon{
+  background:var(--th-accent-soft);
+  color:var(--th-accent);
+}
+body[data-custom-theme="on"][data-theme] .page-back,
+body[data-custom-theme="on"][data-theme] .page-mid{
+  background:color-mix(in srgb,var(--th-surface) 88%,var(--th-bg));
+}
+body[data-custom-theme="on"][data-theme] .page-front{
+  background:linear-gradient(150deg,var(--th-surface),color-mix(in srgb,var(--th-surface) 70%,var(--th-bg)));
+}
+body[data-custom-theme="on"][data-theme] .page-front div{
+  background:linear-gradient(110deg,var(--th-bg),var(--th-surface));
+}
+body[data-custom-theme="on"][data-theme] .page-front b{
+  border-color:var(--th-accent-line);
+}
+body[data-custom-theme="on"][data-theme] .art-glow{
+  background:radial-gradient(circle at 50% 50%,var(--th-accent-soft),transparent 70%);
+}
+body[data-custom-theme="on"][data-theme] .hero-card::before{
+  background:
+    radial-gradient(closest-side at 68% 32%,var(--th-accent-soft),transparent 72%),
+    radial-gradient(closest-side at 40% 74%,color-mix(in srgb,var(--th-surface) 40%,transparent),transparent 68%),
+    radial-gradient(closest-side at 90% 80%,var(--th-accent-soft),transparent 70%);
+}
+body[data-custom-theme="on"][data-theme] .hero-card::after{
+  background:radial-gradient(320px circle at var(--mx,72%) var(--my,28%),color-mix(in srgb,var(--th-accent) 18%,transparent),transparent 62%);
+}
+body[data-custom-theme="on"][data-theme] .art-pdf{
+  background:var(--th-accent-soft);
+  color:var(--th-accent);
+}
+body[data-custom-theme="on"][data-theme] .art-orbit,
+body[data-custom-theme="on"][data-theme] .orbit-two{
+  border-color:var(--th-border);
+}
+body[data-custom-theme="on"][data-theme] .art-orb{
+  background:var(--th-accent-line);
+  box-shadow:0 0 0 6px var(--th-accent-soft);
+}
+
+/* Halaman Tentang */
+body[data-custom-theme="on"][data-theme] .about-section{
+  background:color-mix(in srgb,var(--th-surface) 74%,transparent);
+  border-color:var(--th-border);
+}
+body[data-custom-theme="on"][data-theme] .about-card{
+  background:color-mix(in srgb,var(--th-surface) 84%,transparent);
+  border-color:var(--th-border);
+}
+body[data-custom-theme="on"][data-theme] .about-card:hover{ border-color:var(--th-accent-line) }
+body[data-custom-theme="on"][data-theme] .about-card h3{ color:var(--th-text) }
+body[data-custom-theme="on"][data-theme] .about-card p,
+body[data-custom-theme="on"][data-theme] .about-intro{ color:var(--th-muted) }
+body[data-custom-theme="on"][data-theme] .about-card-icon{
+  background:var(--th-accent-soft);
+  color:var(--th-accent);
+}
+body[data-custom-theme="on"][data-theme] .creator-avatar{
+  background:linear-gradient(140deg,var(--th-accent),color-mix(in srgb,var(--th-accent) 62%,#000));
+  color:color-mix(in srgb,var(--th-surface) 92%,#fff);
+}
+
+/* Tema waktu: status dan sakelar */
+body[data-custom-theme="on"][data-theme] .theme-time-status{
+  background:color-mix(in srgb,var(--th-surface) 92%,var(--th-bg));
+  border-color:var(--th-border);
+  color:var(--th-muted);
+}
+body[data-custom-theme="on"][data-theme] .theme-switch{
+  background:color-mix(in srgb,var(--th-surface) 76%,var(--th-bg));
+  border-color:var(--th-border);
+}
+body[data-custom-theme="on"][data-theme] .theme-switch[aria-checked="true"]{
+  background:var(--th-accent);
+  border-color:transparent;
+}
+body[data-custom-theme="on"][data-theme] .theme-switch-thumb{
+  background:var(--th-surface);
+  box-shadow:0 2px 6px color-mix(in srgb,var(--th-text) 30%,transparent);
+}
+
+/* Panel penyimpanan */
+body[data-custom-theme="on"][data-theme] .storage-backdrop,
+body[data-custom-theme="on"][data-theme] .modal-backdrop,
+body[data-custom-theme="on"][data-theme] .settings-backdrop{
+  background:color-mix(in srgb,#000 38%,transparent);
+}
+body[data-custom-theme="on"][data-theme] .storage-panel{
+  background:var(--th-surface);
+  border-color:var(--th-border);
+  color:var(--th-text);
+  box-shadow:0 26px 80px color-mix(in srgb,var(--th-text) 34%,transparent);
+  scrollbar-color:var(--th-border) transparent;
+}
+body[data-custom-theme="on"][data-theme] .storage-panel::-webkit-scrollbar-thumb{ background:var(--th-border) }
+body[data-custom-theme="on"][data-theme] .storage-card{
+  background:color-mix(in srgb,var(--th-surface) 92%,var(--th-bg));
+  border-color:var(--th-border);
+}
+body[data-custom-theme="on"][data-theme] .storage-card-title strong,
+body[data-custom-theme="on"][data-theme] .storage-summary,
+body[data-custom-theme="on"][data-theme] .storage-record-name{ color:var(--th-text) }
+body[data-custom-theme="on"][data-theme] .storage-card-tech,
+body[data-custom-theme="on"][data-theme] .storage-sub,
+body[data-custom-theme="on"][data-theme] .storage-record-meta,
+body[data-custom-theme="on"][data-theme] .storage-prefs,
+body[data-custom-theme="on"][data-theme] .storage-usage,
+body[data-custom-theme="on"][data-theme] .storage-footnote,
+body[data-custom-theme="on"][data-theme] .storage-loading{ color:var(--th-muted) }
+body[data-custom-theme="on"][data-theme] .storage-card-tech code{
+  background:color-mix(in srgb,var(--th-border) 34%,transparent);
+  color:var(--th-text);
+}
+body[data-custom-theme="on"][data-theme] .storage-card-icon,
+body[data-custom-theme="on"][data-theme] .storage-badge{
+  background:var(--th-accent-soft);
+  color:var(--th-accent);
+}
+body[data-custom-theme="on"][data-theme] .storage-badge.muted{
+  background:color-mix(in srgb,var(--th-border) 30%,transparent);
+  color:var(--th-muted);
+}
+body[data-custom-theme="on"][data-theme] .storage-records,
+body[data-custom-theme="on"][data-theme] .storage-record{ border-color:var(--th-border) }
+body[data-custom-theme="on"][data-theme] .storage-confirm{
+  background:color-mix(in srgb,var(--th-accent) 12%,var(--th-surface));
+  border-color:var(--th-accent-line);
+}
+body[data-custom-theme="on"][data-theme] .storage-confirm strong{ color:var(--th-text) }
+body[data-custom-theme="on"][data-theme] .storage-confirm span{ color:var(--th-muted) }
+
+/* Spreadsheet: status, tombol rumus, menu rumus */
+body[data-custom-theme="on"][data-theme] .sheet-dirty{
+  background:var(--th-accent-soft);
+  border-color:var(--th-border);
+  color:var(--th-muted);
+}
+body[data-custom-theme="on"][data-theme] .sheet-formula-apply,
+body[data-custom-theme="on"][data-theme] .sheet-formula-help{
+  background:var(--th-accent-soft);
+  border-color:var(--th-border);
+  color:var(--th-accent);
+}
+body[data-custom-theme="on"][data-theme] .sheet-formula-apply:hover,
+body[data-custom-theme="on"][data-theme] .sheet-formula-help:hover,
+body[data-custom-theme="on"][data-theme] .sheet-formula-help[aria-expanded="true"]{
+  background:var(--th-accent-line);
+  border-color:var(--th-accent-line);
+  color:var(--th-text);
+}
+body[data-custom-theme="on"][data-theme] .sheet-formula-menu{
+  background:var(--th-surface);
+  border-color:var(--th-border);
+  color:var(--th-text);
+  box-shadow:0 24px 60px -22px color-mix(in srgb,var(--th-text) 40%,transparent);
+}
+body[data-custom-theme="on"][data-theme] .sheet-formula-menu-head{ border-color:var(--th-border) }
+body[data-custom-theme="on"][data-theme] .sheet-formula-menu-head strong{ color:var(--th-text) }
+body[data-custom-theme="on"][data-theme] .sheet-formula-menu-head span,
+body[data-custom-theme="on"][data-theme] .sheet-formula-menu-head button,
+body[data-custom-theme="on"][data-theme] .sheet-formula-item span,
+body[data-custom-theme="on"][data-theme] .sheet-formula-note{ color:var(--th-muted) }
+body[data-custom-theme="on"][data-theme] .sheet-formula-item:hover,
+body[data-custom-theme="on"][data-theme] .sheet-formula-item:focus-visible{
+  background:var(--th-accent-soft);
+  border-color:var(--th-accent-line);
+}
+body[data-custom-theme="on"][data-theme] .sheet-formula-item code,
+body[data-custom-theme="on"][data-theme] .sheet-formula-note code,
+body[data-custom-theme="on"][data-theme] .sheet-formula-group h4{ color:var(--th-accent) }
+body[data-custom-theme="on"][data-theme] .sheet-formula-note{ border-color:var(--th-border) }
+
+/* Warna dokumen & input warna */
+body[data-custom-theme="on"][data-theme] #docColor,
+body[data-custom-theme="on"][data-theme] .editor-field input[type="color"]{
+  background:var(--th-surface);
+  border-color:var(--th-border);
+}
+
+/* Database */
+body[data-custom-theme="on"][data-theme] .db-choice{
+  background:color-mix(in srgb,var(--th-surface) 90%,var(--th-bg));
+  border-color:var(--th-border);
+}
+body[data-custom-theme="on"][data-theme] .db-choice-wizard{
+  background:color-mix(in srgb,var(--th-accent) 10%,var(--th-surface));
+  border-color:var(--th-accent-line);
+}
+body[data-custom-theme="on"][data-theme] .db-choice-icon,
+body[data-custom-theme="on"][data-theme] .db-start-badge,
+body[data-custom-theme="on"][data-theme] .db-grid-empty .db-empty-icon,
+body[data-custom-theme="on"][data-theme] .wz-finish-icon{
+  background:var(--th-accent-soft);
+  border-color:var(--th-border);
+  color:var(--th-accent);
+}
+
+/* Pratinjau tanda air & nomor halaman */
+body[data-custom-theme="on"][data-theme] .watermark-preview,
+body[data-custom-theme="on"][data-theme] .number-preview{
+  background:linear-gradient(145deg,color-mix(in srgb,var(--th-surface) 92%,var(--th-bg)),var(--th-bg));
+  border-color:var(--th-border);
+}
+body[data-custom-theme="on"][data-theme] .watermark-preview::before{
+  border-color:var(--th-border);
+  background:repeating-linear-gradient(to bottom,transparent 0 12px,var(--th-border) 12px 13px);
+}
+body[data-custom-theme="on"][data-theme] .watermark-preview-mark{ color:var(--th-text) }
+body[data-custom-theme="on"][data-theme] .watermark-preview-mark.watermark-empty{ color:var(--th-muted) }
+
+/* Ringkasan split/JPG */
+body[data-custom-theme="on"][data-theme] .split-summary{
+  background:color-mix(in srgb,var(--th-surface) 92%,var(--th-bg));
+  border-color:var(--th-border);
+  color:var(--th-text);
+}
+body[data-custom-theme="on"][data-theme] .split-summary .summary-note,
+body[data-custom-theme="on"][data-theme] .split-summary .summary-title{ color:var(--th-muted) }
+body[data-custom-theme="on"][data-theme] .split-summary b{ color:var(--th-text) }
+body[data-custom-theme="on"][data-theme] .range-chip{
+  background:var(--th-accent-soft);
+  border-color:var(--th-border);
+  color:var(--th-accent);
+}
+
+/* Area kosong editor/redaksi */
+body[data-custom-theme="on"][data-theme] .editor-empty{
+  background:var(--th-bg);
+  color:var(--th-muted);
+}
+
+/* Grid spreadsheet */
+body[data-custom-theme="on"][data-theme] .sheet-grid-wrap{
+  background:color-mix(in srgb,var(--th-surface) 96%,var(--th-bg));
+  border-color:var(--th-border);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--th-surface) 70%,transparent),0 8px 24px -18px color-mix(in srgb,var(--th-text) 30%,transparent);
+  scrollbar-color:var(--th-border) var(--th-bg);
+}
+body[data-custom-theme="on"][data-theme] .sheet-table{
+  background:var(--th-surface);
+  color:var(--th-text);
+}
+body[data-custom-theme="on"][data-theme] .sheet-mini-btn{
+  background:var(--th-accent-soft);
+  border-color:var(--th-border);
+  color:var(--th-accent);
+}
+body[data-custom-theme="on"][data-theme] .sheet-mini-btn:hover{ background:var(--th-accent-line) }
+body[data-custom-theme="on"][data-theme] .sheet-selinfo{
+  background:var(--th-accent-soft);
+  color:var(--th-accent);
+}
+
+/* Teks bergradasi mengikuti aksen tema */
+body[data-custom-theme="on"][data-theme] .brand-name{
+  background:linear-gradient(92deg,var(--th-text),var(--th-accent));
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+body[data-custom-theme="on"][data-theme] .welcome-row h1 span,
+body[data-custom-theme="on"][data-theme] .hero-copy h2 em{
+  background:linear-gradient(92deg,var(--th-accent),color-mix(in srgb,var(--th-accent) 55%,var(--th-text)));
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+}

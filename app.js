@@ -7,18 +7,83 @@ function icon(name){return `<svg viewBox="0 0 24 24" fill="none" stroke="current
 document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon)});
 const themeToggle=document.getElementById('themeToggle'),themePreference=window.matchMedia('(prefers-color-scheme: dark)');
 const THEME_DB='paperly-theme',THEME_STORE='settings',THEME_DB_VERSION=1;
-const THEME_DEFAULTS={mode:'system',accent:'',background:'',surface:'',text:'',border:'',radius:14};
+const THEME_DEFAULTS={mode:'system',accent:'',background:'',surface:'',text:'',border:'',radius:14,timeTheme:false};
 const THEME_PALETTES={light:{accent:'#b2882c',background:'#fbf9f4',surface:'#ffffff',text:'#3a3019',border:'#eee6d7'},dark:{accent:'#d8a83f',background:'#2a2417',surface:'#3b3323',text:'#f4efe5',border:'#574b33'}};
+/* Warna langit per pita jam lokal. Tiap pita punya aksen, latar, permukaan,
+   teks, dan border sendiri agar kontras tetap aman di terang maupun gelap. */
+const THEME_TIME_BANDS=[
+  {from:0,label:'Malam',mode:'dark',background:'#0b1026',surface:'#141a33',text:'#eef1ff',accent:'#9db4ff',border:'#2b3354'},
+  {from:5,label:'Subuh',mode:'dark',background:'#241a3d',surface:'#312450',text:'#f4ecff',accent:'#f0a6c8',border:'#4a3a6b'},
+  {from:7,label:'Pagi',mode:'light',background:'#eef6ff',surface:'#ffffff',text:'#1d3146',accent:'#1d4ed8',border:'#d7e6f7'},
+  {from:10,label:'Siang',mode:'light',background:'#eefaff',surface:'#ffffff',text:'#143040',accent:'#0e7490',border:'#d2ebf4'},
+  {from:15,label:'Sore',mode:'light',background:'#fff4e8',surface:'#fffdf9',text:'#3d2b19',accent:'#c2410c',border:'#f3e2cd'},
+  {from:17,label:'Senja',mode:'light',background:'#ffece8',surface:'#fff9f7',text:'#44232a',accent:'#be123c',border:'#f7d9dc'},
+  {from:19,label:'Magrib',mode:'dark',background:'#1d1435',surface:'#2a1f4a',text:'#f6ecff',accent:'#f19ac0',border:'#46386b'},
+  {from:21,label:'Malam',mode:'dark',background:'#0b1026',surface:'#141a33',text:'#eef1ff',accent:'#9db4ff',border:'#2b3354'}
+];
 let themeConfig={...THEME_DEFAULTS},themeDbPromise=null,themeSaveTimer=0,themeReturnFocus=null,themeTouched=false;
-function themeIsDark(){return themeConfig.mode==='dark'||(themeConfig.mode!=='light'&&themePreference.matches)}
+let themeTimeTimer=0,themeTimeCache={key:'',value:null};
+function themeHexToHsl(hex){
+  const match=/^#?([a-f\d]{6})$/i.exec(String(hex||''));if(!match)return null;
+  const int=parseInt(match[1],16),r=((int>>16)&255)/255,g=((int>>8)&255)/255,b=(int&255)/255;
+  const max=Math.max(r,g,b),min=Math.min(r,g,b),l=(max+min)/2;let h=0,s=0;
+  if(max!==min){const d=max-min;s=l>.5?d/(2-max-min):d/(max+min);h=max===r?((g-b)/d+(g<b?6:0)):max===g?((b-r)/d+2):((r-g)/d+4);h/=6}
+  return [h*360,s,l];
+}
+function themeHslToHex(h,s,l){
+  h=((h%360)+360)%360;const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;let r=0,g=0,b=0;
+  if(h<60)[r,g,b]=[c,x,0];else if(h<120)[r,g,b]=[x,c,0];else if(h<180)[r,g,b]=[0,c,x];else if(h<240)[r,g,b]=[0,x,c];else if(h<300)[r,g,b]=[x,0,c];else[r,g,b]=[c,0,x];
+  const to=v=>Math.round((v+m)*255).toString(16).padStart(2,'0');
+  return `#${to(r)}${to(g)}${to(b)}`;
+}
+function themeShiftHue(hex,degrees){const hsl=themeHexToHsl(hex);if(!hsl)return hex;return themeHslToHex(hsl[0]+degrees,hsl[1],hsl[2])}
+function themeDaySeed(date){return Math.floor((date-new Date(date.getFullYear(),0,0))/86400000)}
+/* Seed sesi (-4..4) membuat warna langit sedikit berbeda tiap aplikasi dibuka,
+   namun tetap stabil selama sesi berlangsung agar tidak berkedip. */
+function themeSessionSeed(){
+  try{
+    const key='paperly-sky-seed';
+    let raw=sessionStorage.getItem(key);
+    if(raw===null||!Number.isFinite(Number(raw))){
+      raw=String(Math.floor(Math.random()*9)-4);
+      sessionStorage.setItem(key,raw);
+    }
+    return Math.max(-4,Math.min(4,Number(raw)||0));
+  }catch{return 0}
+}
+function themeSky(date=new Date()){
+  const key=`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}-${date.getHours()}`;
+  if(themeTimeCache.key===key)return themeTimeCache.value;
+  let band=THEME_TIME_BANDS[0];
+  for(const item of THEME_TIME_BANDS)if(date.getHours()>=item.from)band=item;
+  /* Variasi per hari + per sesi agar tiap pembukaan terasa unik,
+     tanpa mengorbankan kontras teks maupun keterbacaan. */
+  const jitter=((themeDaySeed(date)%9)-4)*2+themeSessionSeed(),soft=Math.round(jitter/4);
+  const value={
+    mode:band.mode,label:band.label,band:band.from,
+    background:themeShiftHue(band.background,soft),
+    surface:themeShiftHue(band.surface,soft),
+    accent:themeShiftHue(band.accent,jitter),
+    border:themeShiftHue(band.border,soft),
+    text:band.text
+  };
+  themeTimeCache={key,value};return value;
+}
+function themeTimeClock(date=new Date()){return new Intl.DateTimeFormat('id-ID',{hour:'2-digit',minute:'2-digit'}).format(date)}
+function themeIsDark(){if(themeConfig.timeTheme)return themeSky().mode==='dark';return themeConfig.mode==='dark'||(themeConfig.mode!=='light'&&themePreference.matches)}
 function themeEffective(){return themeIsDark()?'dark':'light'}
-function themeValue(key){return themeConfig[key]||THEME_PALETTES[themeEffective()][key]}
+function themeValue(key){
+  if(themeConfig.timeTheme){const sky=themeSky();if(sky[key])return sky[key]}
+  return themeConfig[key]||THEME_PALETTES[themeEffective()][key];
+}
 function applyThemeConfig(){
   const effective=themeEffective();
   document.documentElement.dataset.theme=effective;
   document.body.dataset.theme=effective;
-  const custom=!!(themeConfig.accent||themeConfig.background||themeConfig.surface||themeConfig.text||themeConfig.border)||(Number(themeConfig.radius)!==Number(THEME_DEFAULTS.radius));
+  const timeOn=!!themeConfig.timeTheme;
+  const custom=timeOn||!!(themeConfig.accent||themeConfig.background||themeConfig.surface||themeConfig.text||themeConfig.border)||(Number(themeConfig.radius)!==Number(THEME_DEFAULTS.radius));
   document.body.dataset.customTheme=custom?'on':'off';
+  document.body.dataset.timeTheme=timeOn?'on':'off';
   const root=document.documentElement.style;
   root.setProperty('--th-accent',themeValue('accent'));
   root.setProperty('--th-bg',themeValue('background'));
@@ -29,12 +94,30 @@ function applyThemeConfig(){
   const icon=themeToggle&&themeToggle.querySelector('.theme-toggle-icon');
   if(icon)icon.textContent=effective==='dark'?'☀':'☾';
   if(themeToggle){
-    themeToggle.setAttribute('aria-label',effective==='dark'?'Aktifkan mode terang':'Aktifkan mode gelap');
-    themeToggle.title=effective==='dark'?'Mode terang':'Mode gelap';
+    if(timeOn){
+      const sky=themeSky();
+      themeToggle.setAttribute('aria-label',`Tema waktu ${sky.label} aktif. Klik untuk mematikan tema waktu.`);
+      themeToggle.title=`Tema waktu aktif (${sky.label}, ${themeTimeClock()}) — klik untuk mematikan.`;
+    }else{
+      themeToggle.setAttribute('aria-label',effective==='dark'?'Aktifkan mode terang':'Aktifkan mode gelap');
+      themeToggle.title=effective==='dark'?'Mode terang':'Mode gelap';
+    }
   }
   const meta=document.querySelector('meta[name="theme-color"]');
-  if(meta)meta.content=effective==='dark'?'#1c1811':'#efe9dd';
+  if(meta)meta.content=themeValue('background');
+  if(timeOn){if(!themeTimeTimer)themeTimeTimer=setInterval(themeTimeTick,60000)}
+  else if(themeTimeTimer){clearInterval(themeTimeTimer);themeTimeTimer=0}
   syncThemeSettingsUI();
+}
+function themeTimeTick(){if(!themeConfig.timeTheme||document.hidden)return;applyThemeConfig()}
+function setTimeTheme(on,quiet){
+  themeConfig.timeTheme=!!on;
+  applyThemeConfig();
+  themePersist();
+  if(!quiet){
+    if(on){const sky=themeSky();showToast(`Tema waktu aktif: ${sky.label} pukul ${themeTimeClock()}. Warna langit diterapkan.`)}
+    else showToast('Tema waktu dimatikan. Warna kustom Anda kembali dipakai.');
+  }
 }
 function applyTheme(theme){if(theme==='light'||theme==='dark'||theme==='system'){themeConfig.mode=theme;applyThemeConfig()}}
 function themeDb(){
@@ -87,8 +170,19 @@ function themeLoad(){
   });
 }
 themeLoad();
-themeToggle&&themeToggle.addEventListener('click',()=>{themeConfig.mode=themeEffective()==='dark'?'light':'dark';applyThemeConfig();themePersist()});
-themePreference.addEventListener?.('change',()=>{if(themeConfig.mode==='system')applyThemeConfig()});
+themeToggle&&themeToggle.addEventListener('click',()=>{
+  if(themeConfig.timeTheme){
+    const wasDark=themeEffective()==='dark';
+    themeConfig.timeTheme=false;
+    themeConfig.mode=wasDark?'light':'dark';
+    applyThemeConfig();themePersist();
+    showToast(`Tema waktu dimatikan. Mode ${wasDark?'terang':'gelap'} diterapkan.`);
+    return;
+  }
+  themeConfig.mode=themeEffective()==='dark'?'light':'dark';applyThemeConfig();themePersist();
+});
+themePreference.addEventListener?.('change',()=>{if(themeConfig.mode==='system'&&!themeConfig.timeTheme)applyThemeConfig()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&themeConfig.timeTheme)applyThemeConfig()});
 const tools=[
 {id:'split',title:'Pisah PDF',description:'Pisahkan halaman atau rentang jadi file PDF baru.',detail:'Pilih halaman atau rentang halaman yang ingin dijadikan file PDF baru.',icon:'scissors',color:'lilac',tag:'POPULER',input:'pdf',action:'Pisahkan PDF'},
 {id:'compress',title:'Kompres PDF',description:'Kecilkan ukuran file tanpa mengubah halaman menjadi gambar.',detail:'Optimalkan struktur dan kompresi PDF tanpa merasterisasi halaman. Teks tetap bisa dipilih; jika hasilnya lebih besar, file asli akan dipertahankan.',icon:'compress',color:'mint',tag:'POPULER',input:'pdf',action:'Kompres PDF'},
@@ -1134,22 +1228,41 @@ function trapDialogFocus(container,event){
   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
 }
 function syncThemeSettingsUI(){
+  const timeOn=!!themeConfig.timeTheme,sky=timeOn?themeSky():null,activeMode=timeOn?sky.mode:themeConfig.mode;
   const modes=document.querySelectorAll('[data-theme-mode]');
-  modes.forEach(b=>b.setAttribute('aria-checked',String(b.dataset.themeMode===themeConfig.mode)));
+  modes.forEach(b=>{
+    b.setAttribute('aria-checked',String(b.dataset.themeMode===activeMode));
+    b.disabled=timeOn;b.setAttribute('aria-disabled',String(timeOn));
+  });
   const set=(id,key)=>{const el=document.getElementById(id);if(el)el.value=themeValue(key)};
   set('themeAccent','accent');set('themeBackground','background');set('themeSurface','surface');set('themeText','text');set('themeBorder','border');
   const radius=document.getElementById('themeRadius');
   if(radius)radius.value=String(Number(themeConfig.radius)||0);
   const out=document.getElementById('themeRadiusValue');
   if(out)out.textContent=`${Number(themeConfig.radius)||0} px`;
-  document.querySelectorAll('[data-color-reset]').forEach(b=>{const active=!!themeConfig[b.dataset.colorReset];b.disabled=!active;b.style.opacity=active?'1':'.45'});
+  document.querySelectorAll('[data-color-reset]').forEach(b=>{const active=!!themeConfig[b.dataset.colorReset],off=timeOn||!active;b.disabled=off;b.style.opacity=off?'.45':'1'});
+  ['themeAccent','themeBackground','themeSurface','themeText','themeBorder'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=timeOn});
+  const toggle=document.getElementById('themeTimeToggle');
+  if(toggle){toggle.setAttribute('aria-checked',String(timeOn));toggle.classList.toggle('is-on',timeOn);toggle.setAttribute('aria-label',timeOn?'Matikan tema berdasarkan waktu':'Aktifkan tema berdasarkan waktu')}
+  const status=document.getElementById('themeTimeStatus');
+  if(status)status.textContent=timeOn?`Sekarang ${sky.label} · ${themeTimeClock()} — warna langit diterapkan ke seluruh aplikasi.`:'Nonaktif — warna kustom atau mode pilihan Anda tetap dipakai.';
+  const dots=document.getElementById('themeTimeSwatches');
+  if(dots){
+    dots.hidden=!timeOn;
+    if(timeOn){
+      const items=[['Latar',sky.background],['Permukaan',sky.surface],['Aksen',sky.accent],['Teks',sky.text],['Border',sky.border]];
+      dots.innerHTML=items.map(([label,color])=>`<span class="theme-time-swatch" style="background:${escapeHTML(color)}" title="${escapeHTML(label)} ${escapeHTML(color)}" aria-label="${escapeHTML(label)} ${escapeHTML(color)}"></span>`).join('');
+    }else dots.innerHTML='';
+  }
+  const hint=document.getElementById('themeColorsHint');
+  if(hint)hint.hidden=!timeOn;
 }
 function openThemeSettings(){
   const dlg=document.getElementById('themeSettings');if(!dlg)return;
   themeReturnFocus=document.activeElement;
   syncThemeSettingsUI();
   dlg.classList.add('open');dlg.setAttribute('aria-hidden','false');
-  requestAnimationFrame(()=>document.getElementById('themeAccent')?.focus());
+  requestAnimationFrame(()=>{(themeConfig.timeTheme?document.getElementById('themeTimeToggle'):document.getElementById('themeAccent'))?.focus()});
 }
 function closeThemeSettings(){
   const dlg=document.getElementById('themeSettings');if(!dlg||!dlg.classList.contains('open'))return;
@@ -1170,6 +1283,7 @@ function initThemeSettings(){
   dlg.querySelectorAll('[data-color-reset]').forEach(b=>b.addEventListener('click',()=>{themeConfig[b.dataset.colorReset]='';applyThemeConfig();themePersist()}));
   const radius=document.getElementById('themeRadius');
   if(radius)radius.addEventListener('input',()=>{themeConfig.radius=Number(radius.value)||0;applyThemeConfig();themePersist()});
+  document.getElementById('themeTimeToggle')?.addEventListener('click',()=>setTimeTheme(!themeConfig.timeTheme));
   document.getElementById('themeResetAll')?.addEventListener('click',()=>{themeConfig={...THEME_DEFAULTS};applyThemeConfig();themePersist();if(typeof showToast==='function')showToast('Tema dikembalikan ke bawaan.')});
 }
 const IS_APPLE=/Mac|iPhone|iPad|iPod/i.test((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||navigator.userAgent||'');
@@ -1285,12 +1399,22 @@ function themeReadStored(){
 }
 function themeConfigSummary(config,record){
   const cfg={...THEME_DEFAULTS,...(config||{})};
-  const parts=[`Mode ${STORAGE_MODE_LABEL[cfg.mode]||'Ikuti sistem'}`];
-  if(cfg.accent)parts.push(`Aksen ${cfg.accent}`);
-  if(cfg.background)parts.push(`Latar ${cfg.background}`);
-  if(cfg.surface)parts.push(`Permukaan ${cfg.surface}`);
-  if(cfg.text)parts.push(`Teks ${cfg.text}`);
-  if(cfg.border)parts.push(`Border ${cfg.border}`);
+  let parts;
+  if(cfg.timeTheme){
+    const sky=themeSky();
+    parts=[`Tema waktu aktif · ${sky.label} · ${themeTimeClock()}`];
+    parts.push(`Mode otomatis ${sky.mode==='dark'?'gelap':'terang'}`);
+    parts.push(`Latar ${sky.background}`);
+    parts.push(`Aksen ${sky.accent}`);
+    parts.push(`Border ${sky.border}`);
+  }else{
+    parts=[`Mode ${STORAGE_MODE_LABEL[cfg.mode]||'Ikuti sistem'}`];
+    if(cfg.accent)parts.push(`Aksen ${cfg.accent}`);
+    if(cfg.background)parts.push(`Latar ${cfg.background}`);
+    if(cfg.surface)parts.push(`Permukaan ${cfg.surface}`);
+    if(cfg.text)parts.push(`Teks ${cfg.text}`);
+    if(cfg.border)parts.push(`Border ${cfg.border}`);
+  }
   parts.push(`Sudut ${Number(cfg.radius)||14} px`);
   const when=record&&record.updatedAt?new Date(record.updatedAt).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):null;
   return {text:parts.join(' · '),when};

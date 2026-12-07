@@ -59,12 +59,31 @@ Tombol **⚙** di topbar membuka pengaturan tema:
 - Sudut komponen dapat diatur lewat slider, dan setiap warna bisa dikembalikan sendiri atau seluruh tema direset.
 - Setiap perubahan langsung berlaku menyeluruh: navigasi, kartu alat, modal, pengaturan, Pembuat PDF, PDF Sheet, Edit PDF, Database SQLite, hingga halaman awal tiap ruang kerja ikut memakai aksen, border, dan sudut yang sama. Mengubah sudut saja atau warna border saja juga mengaktifkan tema kustom.
 - Pengaturan disimpan otomatis di IndexedDB (`paperly-theme`, object store `settings`, key `theme`) agar rapi dan tetap ada setelah halaman dimuat ulang. Salinan ringan di `localStorage` dipakai supaya tema langsung tampil sebelum IndexedDB selesai dibaca.
+- Penerapan tema bersifat global tanpa pengecualian: warna dasar, ikon alat, border, kartu, modal, tabel, pratinjau, teks bergradasi, hingga scrim dialog ikut memakai token tema yang sama. Aturan mode gelap yang memakai warna hardcoded ditimpa oleh lapisan penegakan tema di akhir `styles.css`.
+
+### Tema berdasarkan waktu
+
+Sakelar **Tema berdasarkan waktu** di pengaturan tema membuat seluruh aplikasi mengikuti nuansa langit sesuai jam lokal perangkat:
+
+- Delapan pita waktu: Malam, Subuh, Pagi, Siang, Sore, Senja, Magrib, lalu Malam kembali. Tiap pita menyimpan konstanta latar, permukaan, aksen, teks, dan border sendiri.
+- Mode terang/gelap dipilih otomatis dari pita yang aktif, sehingga kontras teks tetap aman. Warna kustom manual dinonaktifkan sementara dan kembali dipakai saat tema waktu dimatikan.
+- Palet digeser hue-nya memakai seed harian ditambah seed sesi, jadi setiap pembukaan aplikasi terasa sedikit unik namun tetap stabil selama sesi berlangsung.
+- Tema diperbarui otomatis setiap menit dan saat tab kembali aktif, termasuk saat melewati batas pita waktu. Preferensi `timeTheme` ikut tersimpan di IndexedDB.
+- Tombol mode cepat di topbar dan ringkasan **Penyimpanan** menampilkan status pita aktif; klik tombol topbar saat tema waktu aktif akan mematikannya.
+
+| Desktop — alat, pita Senja | Mobile — alat, pita Malam |
+| --- | --- |
+| ![Tema waktu Senja di desktop](docs/preview/time-theme-desktop-tools-senja.png) | ![Tema waktu Malam di mobile](docs/preview/time-theme-mobile-tools-malam.png) |
+
+| Pengaturan tema (desktop, Malam) | Pengaturan tema (mobile, Senja) |
+| --- | --- |
+| ![Sakelar tema waktu di desktop](docs/preview/time-theme-desktop-settings-malam.png) | ![Sakelar tema waktu di mobile](docs/preview/time-theme-mobile-settings-senja.png) |
 
 ### Transparansi data di perangkat
 
 Menu **Penyimpanan** di sidebar (atau tombol **Buka transparansi penyimpanan** di pengaturan tema) menampilkan isi IndexedDB dalam bahasa sederhana:
 
-- **Tema & tampilan** — ringkasan mode, warna, dan sudut yang tersimpan, lengkap dengan waktu perubahan terakhir.
+- **Tema & tampilan** — ringkasan mode, warna, dan sudut yang tersimpan, lengkap dengan waktu perubahan terakhir. Saat tema waktu aktif, ringkasan menampilkan nama pita, mode otomatis, dan palet langit yang sedang dipakai.
 - **Cadangan pekerjaan** — daftar salinan otomatis per fitur beserta waktu, ukuran, dan status otomatis/manual, ditambah perkiraan pemakaian kuota browser.
 - Setiap bagian punya tombol **Reset tema**, **Hapus semua cadangan**, dan **Hapus semua data** dengan konfirmasi dua langkah. Penghapusan hanya menyentuh data aplikasi di browser, bukan file asli di perangkat.
 
