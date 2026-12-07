@@ -3180,8 +3180,11 @@ body[data-custom-theme="on"] .local-status-dot{background:var(--th-accent)}
 
 /* Merek, navigasi, profil */
 body[data-custom-theme="on"] .brand,body[data-custom-theme="on"] .topbar-brand,body[data-custom-theme="on"] .profile-info strong{color:var(--th-text)}
-body[data-custom-theme="on"] .brand-icon{background:var(--th-accent-soft);color:var(--th-accent)}
-body[data-custom-theme="on"] .brand-dot{color:var(--th-accent)}
+body[data-custom-theme="on"] .brand-icon{background:linear-gradient(135deg,color-mix(in srgb,var(--th-accent) 82%,#000),var(--th-accent) 58%,color-mix(in srgb,var(--th-accent) 55%,#fff));color:#fff;box-shadow:0 7px 18px -4px color-mix(in srgb,var(--th-accent) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.5)}
+body[data-custom-theme="on"] .brand-icon::after{box-shadow:inset 0 0 0 1px color-mix(in srgb,#fff 35%,transparent),inset 0 -10px 18px -12px rgba(0,0,0,.35)}
+body[data-custom-theme="on"] .topbar-brand-dot{box-shadow:0 0 0 3px var(--th-accent-soft)}
+body[data-custom-theme="on"] .topbar-brand:hover .topbar-brand-dot{box-shadow:0 0 0 3px var(--th-accent-soft),0 4px 12px color-mix(in srgb,var(--th-accent) 45%,transparent)}
+body[data-custom-theme="on"] .brand-dot{color:var(--th-accent);-webkit-text-fill-color:var(--th-accent)}
 body[data-custom-theme="on"] .workspace-label,body[data-custom-theme="on"] .eyebrow{color:var(--th-muted)}
 body[data-custom-theme="on"] .eyebrow-dot{background:var(--th-accent);box-shadow:0 0 0 3px var(--th-accent-soft)}
 body[data-custom-theme="on"] .nav-link,body[data-custom-theme="on"] .quick-link{color:var(--th-muted)}
@@ -3260,6 +3263,7 @@ body[data-custom-theme="on"] .modal-close{background:var(--th-accent-soft);color
 body[data-custom-theme="on"] .modal-close:hover{background:var(--th-accent-line);color:var(--th-text)}
 body[data-custom-theme="on"] .modal-top-icon,body[data-custom-theme="on"] .drop-icon,body[data-custom-theme="on"] .picker-empty-icon{background:var(--th-accent-soft);color:var(--th-accent)}
 body[data-custom-theme="on"] .modal-eyebrow,body[data-custom-theme="on"] .modal-description,body[data-custom-theme="on"] .field-hint,body[data-custom-theme="on"] .modal-privacy,body[data-custom-theme="on"] .picker-status{color:var(--th-muted)}
+body[data-custom-theme="on"] .modal-privacy svg{color:var(--th-accent)}
 body[data-custom-theme="on"] .tool-modal h2,body[data-custom-theme="on"] .field-label,body[data-custom-theme="on"] .dropzone strong,body[data-custom-theme="on"] .summary-title{color:var(--th-text)}
 body[data-custom-theme="on"] .dropzone{background:linear-gradient(140deg,var(--th-surface),var(--th-accent-soft));border-color:var(--th-border)}
 body[data-custom-theme="on"] .dropzone:hover,body[data-custom-theme="on"] .dropzone.dragover{border-color:var(--th-accent);background:var(--th-accent-soft)}

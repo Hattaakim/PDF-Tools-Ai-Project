@@ -8,7 +8,7 @@ document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.datas
 const themeToggle=document.getElementById('themeToggle'),themePreference=window.matchMedia('(prefers-color-scheme: dark)');
 const THEME_DB='paperly-theme',THEME_STORE='settings',THEME_DB_VERSION=1;
 const THEME_DEFAULTS={mode:'system',accent:'',background:'',surface:'',text:'',border:'',radius:14,timeTheme:false};
-const THEME_PALETTES={light:{accent:'#b2882c',background:'#fbf9f4',surface:'#ffffff',text:'#3a3019',border:'#eee6d7'},dark:{accent:'#d8a83f',background:'#2a2417',surface:'#3b3323',text:'#f4efe5',border:'#574b33'}};
+const THEME_PALETTES={light:{accent:'#b2882c',background:'#fbf9f4',surface:'#ffffff',text:'#3a3019',border:'#eee6d7'},dark:{accent:'#d8a83f',background:'#2a2417',surface:'#3b3323',text:'#f4efe5',border:'#5c523d'}};
 /* Warna langit per pita jam lokal. Tiap pita punya aksen, latar, permukaan,
    teks, dan border sendiri agar kontras tetap aman di terang maupun gelap. */
 const THEME_TIME_BANDS=[
@@ -1284,7 +1284,7 @@ function initThemeSettings(){
   const radius=document.getElementById('themeRadius');
   if(radius)radius.addEventListener('input',()=>{themeConfig.radius=Number(radius.value)||0;applyThemeConfig();themePersist()});
   document.getElementById('themeTimeToggle')?.addEventListener('click',()=>setTimeTheme(!themeConfig.timeTheme));
-  document.getElementById('themeResetAll')?.addEventListener('click',()=>{themeConfig={...THEME_DEFAULTS};applyThemeConfig();themePersist();if(typeof showToast==='function')showToast('Tema dikembalikan ke bawaan.')});
+  document.getElementById('themeResetAll')?.addEventListener('click',async()=>{await storageResetTheme();if(typeof showToast==='function')showToast('Tema dikembalikan ke bawaan.')});
 }
 const IS_APPLE=/Mac|iPhone|iPad|iPod/i.test((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||navigator.userAgent||'');
 const SHORTCUT_REGISTRY=[
