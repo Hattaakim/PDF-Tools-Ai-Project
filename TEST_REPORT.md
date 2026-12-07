@@ -270,3 +270,50 @@ Tanggal: 7 Desember 2026
 - `THEME_DEFAULTS.timeTheme`, `THEME_TIME_BANDS`, `themeSky()`, `themeSessionSeed()`, `setTimeTheme()`, dan `themeTimeTick()` ditambahkan di `app.js`.
 - Peta ulang token dan lapisan penegakan tema ditambahkan di akhir `styles.css`, memakai selektor `body[data-custom-theme="on"][data-theme]` agar menang atas aturan mode gelap yang lebih spesifik.
 - `sw.js` memakai cache `paperly-ui-v59`.
+
+# Putaran Pengujian — Spektrum Warna Tunggal, Saran Dinamis, dan Halaman Penyimpanan
+
+Tanggal: 7 Desember 2026
+
+## Perubahan yang diverifikasi
+
+### Warna kustom sederhana
+- Lima pemilih warna manual (aksen, latar, permukaan kartu, teks, garis/border) dihapus dari pengaturan tema dan diganti satu widget spektrum warna.
+- Pengguna dapat memilih warna dengan pointer, keyboard panah, atau mengeklik salah satu dari 12 saran warna. Saran diurutkan ulang secara acak setiap kali aplikasi dibuka; urutan disimpan di IndexedDB key `theme-suggestions`. Pengguna juga dapat mengacak urutan manual dari tombol **Acak urutan**.
+- Satu warna dasar menghasilkan aksen, latar, permukaan, teks, border, dan aksen pendukung secara otomatis. Hue/kecerahan warna pilihan pada spektrum menentukan warna dasar; saturasi dinormalisasi dan token turunan dipilih per mode terang/gelap serta dicek kontras.
+- Konfigurasi tema tetap menyimpan `accent`, `background`, `surface`, `text`, `border`, dan `radius`, kini ditambah `baseColor`. Perubahan diterapkan menyeluruh dan disimpan di IndexedDB key `theme`, plus salinan `localStorage`.
+- Reset tema memakai `storageResetTheme()` yang sama dari Pengaturan dan Penyimpanan. Seluruh kunci warna kustom dibersihkan dan tema kembali `system` + bawaan.
+
+### Penyimpanan menjadi halaman dinamis + Tree View
+- Dialog/pop-up `storageDialog` dihapus. Menu **Penyimpanan** membuka rute `#storage`, halaman `#storagePage`, judul, breadcrumb, dan status navigasi. Dari pengaturan tema tersedia tautan **Buka halaman penyimpanan**.
+- Halaman memuat ulang data secara dinamis. Ringkasan memuat tema, jumlah cadangan, total record, dan perkiraan pemakaian/kuota. Kartu memisahkan **Tema & tampilan** dan **Cadangan pekerjaan**.
+- Tree view yang bisa dilipat memetakan `paperly-theme` / `settings` dan `paperly-offline` / `backups`. Setiap record bisa dibuka untuk melihat field, `id`, `kind`, warna, `updatedAt`, `savedAt`, `lastAccessed`, `docKey`, `name`, `size`, `data`, dan preferensi kecil bila tersedia. Nilai panjang dipendekkan; data biner diringkas ukurannya.
+- Reset bertahap dengan konfirmasi dua langkah dipertahankan: `theme`, `backups`, `all`; penghapusan backup membedakan preferensi kecil seperti `quick-shuffle`; reset semua mengosongkan data aplikasi di IndexedDB. Data luar aplikasi, file asli, dan cache service worker tidak disentuh sebagai syarat reset.
+- Handler klik dipasang pada container `#storagePage`, termasuk tombol di `#storageCards`, `#storageBody`, konfirmasi, dan reset.
+
+## Hasil pengujian
+
+| Pengujian | Hasil |
+| --- | --- |
+| Suite browser lengkap (spektrum, saran, derivasi warna, kontras, persistensi reload, tema waktu, halaman penyimpanan, tree view, reset, responsif, runtime) | **47/47 lulus** |
+| Kontras saran terang/gelap: teks vs latar, teks vs permukaan, aksen vs permukaan, seluruh saran (12 × 2 mode) | **24/24 palet lolos** |
+| Urutan saran dinamis pada 4 pembukaan ulang aplikasi | **berubah; urutan terakhir tersimpan/diubah** |
+| `node --check app.js` | **lulus** |
+| `node --check sw.js` | **lulus** |
+| Error JavaScript / console error selama suite | **tidak ada** |
+| Overflow horizontal Beranda + Penyimpanan + Pengaturan tema desktop 1440 px dan mobile 390×844 | **tidak ada** |
+
+### Screenshot utama
+- Beranda utama desktop: `docs/preview/main-page-desktop.png`
+- Beranda utama mobile 390×844: `docs/preview/main-page-mobile.png`
+- Spektrum + saran + warna otomatis desktop: `docs/preview/spectrum-theme-settings-desktop.png`, `docs/preview/spectrum-color-desktop.png`
+- Spektrum + saran mobile: `docs/preview/spectrum-theme-settings-mobile.png`
+- Halaman Penyimpanan desktop/mobile: `docs/preview/storage-page-desktop.png`, `docs/preview/storage-page-mobile.png`
+- Tree view data desktop: `docs/preview/storage-tree-desktop.png`
+
+### Catatan implementasi
+- `THEME_SUGGESTIONS`, `themeSuggestionOrder`, `themeSpectrumState`, `themeSpectrumCurrent()`, `themeSpectrumPaint()`, `themeRenderSuggestions()`, `themeInitSuggestions()`, `themePersistSuggestions()`, `themePaletteFromBase()`, `themeApplyBaseColor()`, `themeEnsureContrast()`, `themeContrast()`, `themeRelativeLuminance()`, dan `themeSpectrumPick()`.
+- Palette menyamakan teks/background, teks/permukaan, dan aksen/permukaan dengan target kontras aman pada pengujian; tema waktu tetap memakai palette yang sudah diuji.
+- CSS baru `.theme-picker-*`, `.theme-spectrum`, `.theme-suggestion*`, `.storage-hero`, `.storage-overview`, `.storage-stat`, `.storage-card-grid`, `.storage-tree-panel`, `.storage-tree-root`, `.storage-tree-branch`, `.storage-tree-fields`, `.storage-tree-data`, responsif, plus padanan mode gelap dan tema kustom `--th-*`.
+- Cache service worker dan query aset dinaikkan ke `paperly-ui-v62`, `app.js?v=62`, `styles.css?v=62`; `PRECACHE` lama `v59` disesuaikan.
+- Ambiguitas: saran disiapkan sebagai palet saran dasar yang diacak dinamis dan urutan terakhir disimpan; bukan meminta lima warna manual lagi. Karena satu halaman Penyimpanan tidak sedang di modal, sumber cadangan tetap IndexedDB yang ada dan reset menyediakan tingkat tema/cadangan/semua, tanpa menambah level aksi reset tambahan.
