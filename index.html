@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="styles.css?v=58">
+  <link rel="stylesheet" href="styles.css?v=59">
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -561,6 +561,17 @@
             <button type="button" class="theme-mode" data-theme-mode="system" role="radio" aria-checked="false">Ikuti sistem</button>
           </div>
         </div>
+        <div class="settings-group theme-time-group">
+          <div class="settings-toggle-row">
+            <div class="settings-toggle-copy">
+              <span class="settings-label" id="themeTimeLabel">Tema berdasarkan waktu</span>
+              <p class="settings-hint">Warna aplikasi mengikuti nuansa langit sesuai jam lokal perangkat.</p>
+            </div>
+            <button type="button" class="theme-switch" id="themeTimeToggle" role="switch" aria-checked="false" aria-labelledby="themeTimeLabel"><span class="theme-switch-track" aria-hidden="true"><span class="theme-switch-thumb"></span></span></button>
+          </div>
+          <p class="theme-time-status" id="themeTimeStatus" aria-live="polite">Nonaktif — warna kustom atau mode pilihan Anda tetap dipakai.</p>
+          <div class="theme-time-swatches" id="themeTimeSwatches" aria-hidden="true" hidden></div>
+        </div>
         <div class="settings-group">
           <span class="settings-label">Warna kustom</span>
           <div class="theme-colors">
@@ -570,6 +581,7 @@
             <label class="theme-color-field"><span>Teks</span><input type="color" id="themeText" aria-label="Warna teks utama"><button type="button" class="theme-color-reset" data-color-reset="text" title="Kembalikan warna teks" aria-label="Kembalikan warna teks">↺</button></label>
             <label class="theme-color-field"><span>Garis &amp; border</span><input type="color" id="themeBorder" aria-label="Warna garis dan border"><button type="button" class="theme-color-reset" data-color-reset="border" title="Kembalikan warna border" aria-label="Kembalikan warna border">↺</button></label>
           </div>
+          <p class="settings-hint" id="themeColorsHint" hidden>Warna kustom dinonaktifkan sementara karena tema waktu aktif. Matikan tema waktu untuk menyuntingnya.</p>
         </div>
         <div class="settings-group">
           <label class="settings-label" for="themeRadius">Sudut komponen <output id="themeRadiusValue">14 px</output></label>
@@ -624,6 +636,6 @@
   <script src="vendor/pdf.min.js"></script>
   <script src="vendor/fflate.js"></script>
   <script src="vendor/sql-wasm.js"></script>
-  <script src="app.js?v=58"></script>
+  <script src="app.js?v=59"></script>
 </body>
 </html>
