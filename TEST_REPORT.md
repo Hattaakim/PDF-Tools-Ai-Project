@@ -223,3 +223,50 @@ Setelah perbaikan:
 - Cakupan tema kustom ditambahkan sebagai satu blok CSS di akhir `styles.css` agar menang atas aturan tema terang/gelap tanpa mengubah gaya bawaan.
 - Panel transparansi memakai kembali koneksi IndexedDB yang ada (`paperly-theme` dan `paperly-offline`) dan tidak membuat database baru.
 - Cache aset dan query string versi dinaikkan ke `v58`.
+
+# Putaran Pengujian — Tema Global dan Tema Berdasarkan Waktu
+
+Tanggal: 7 Desember 2026
+
+## Ringkasan
+
+| Pengujian | Hasil |
+| --- | --- |
+| Audit kebocoran palet lama di 17 tampilan × 3 konfigurasi (tema waktu malam, kustom terang, kustom gelap) | **47/47 tampilan bersih** |
+| Kontras palet tema waktu (24 jam × 40 hari variasi) | **960/960 lolos**, teks minimum 12,04:1 |
+| Kontras aksen ekstrem jitter sesi + harian (7 pita × 25 × 9 kombinasi) | **lolos**, aksen minimum 3,7:1 |
+| Fungsi tema waktu dan persistensi | **13/13 lulus** |
+| Overflow horizontal mobile 390×844 | **0 px** |
+| Error JavaScript | **tidak ada** |
+
+## Audit tema global
+
+1. Token lama (`--ink`, `--muted`, `--blue`, `--line`, `--paper`, `--tone-*`, `--ui-*`, `--gold-*`) dipetakan ulang ke token tema saat tema kustom/tema waktu aktif.
+2. Lapisan penegakan akhir menimpa aturan mode gelap yang memakai warna cokelat hardcoded pada kartu alat, grup alat, tautan cepat, ilustrasi hero, halaman Tentang, panel Penyimpanan, spreadsheet, pratinjau tanda air/nomor, ringkasan split/JPG, area redaksi, dan Database SQLite.
+3. Teks bergradasi (nama merek, judul sapaan, aksen hero) ikut memakai gradasi aksen tema, bukan emas bawaan.
+4. Audit otomatis mencari warna hangat sisa palet lama pada latar dan gradien di Beranda, Alat, Tentang, 8 modal alat, Pembuat PDF, PDF Sheet, Database, pengaturan tema, pintasan, dan penyimpanan. Hasil: **0 kebocoran** pada ketiga konfigurasi.
+
+## Tema berdasarkan waktu
+
+1. Delapan pita jam (Malam, Subuh, Pagi, Siang, Sore, Senja, Magrib, Malam) menghasilkan palet latar, permukaan, aksen, teks, dan border yang berbeda.
+2. Sakelar aktif → `data-time-theme="on"`, token tema langsung berubah, mode terang/gelap mengikuti pita, dan lima swatch palet ditampilkan.
+3. Input warna kustom dan pilihan mode dinonaktifkan sementara; slider sudut tetap aktif. Hint menjelaskan cara mengembalikannya.
+4. Seed harian + seed sesi menggeser hue agar tiap pembukaan terasa unik, tetapi stabil selama sesi.
+5. Preferensi `timeTheme` tersimpan di `localStorage` dan IndexedDB, lalu tetap aktif setelah reload.
+6. Tombol topbar menonaktifkan tema waktu dan memilih mode terang/gelap kebalikannya; **Reset semua** mematikan tema waktu.
+7. Ringkasan **Penyimpanan** menampilkan pita aktif, mode otomatis, latar, aksen, border, dan sudut.
+8. Uji jam simulasi: 12.30 **Siang** → 13.30 tetap **Siang** → 17.30 **Senja** → 21.30 **Malam**; tema berubah otomatis saat melewati batas pita tanpa reload.
+9. Pita terang diuji terpisah: `data-theme="light"`, token latar/aksen terang, dan status menampilkan **Siang** dengan benar.
+
+## Regresi dan dokumentasi
+
+- Tidak ada error konsol maupun `pageerror` sepanjang pengujian.
+- Layout 390×844 tidak menghasilkan overflow horizontal (`scrollWidth === clientWidth`).
+- Tangkapan terbaru tersimpan di `docs/preview/`: desktop Senja, desktop pengaturan Malam, mobile Malam, mobile pengaturan Senja, serta tampilan alat desktop/mobile.
+- Cache aset dan query string dinaikkan ke `v59`.
+
+## Catatan implementasi
+
+- `THEME_DEFAULTS.timeTheme`, `THEME_TIME_BANDS`, `themeSky()`, `themeSessionSeed()`, `setTimeTheme()`, dan `themeTimeTick()` ditambahkan di `app.js`.
+- Peta ulang token dan lapisan penegakan tema ditambahkan di akhir `styles.css`, memakai selektor `body[data-custom-theme="on"][data-theme]` agar menang atas aturan mode gelap yang lebih spesifik.
+- `sw.js` memakai cache `paperly-ui-v59`.
