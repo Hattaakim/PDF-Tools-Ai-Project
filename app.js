@@ -4155,10 +4155,22 @@ function wireOfflinePrompt(){
 function offlineRegisterServiceWorker(){
   if(!('serviceWorker' in navigator))return;
   if(!/^https?:$/.test(location.protocol))return;
-  navigator.serviceWorker.register('./sw.js').then(()=>{
+  const hadController=!!navigator.serviceWorker.controller;
+  let updatePrompted=false;
+  navigator.serviceWorker.register('./sw.js').then(registration=>{
     const trim=()=>{const controller=navigator.serviceWorker.controller;if(controller)controller.postMessage({type:'TRIM_CACHE'})};
     trim();
-    navigator.serviceWorker.addEventListener('controllerchange',trim);
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{
+      trim();
+      if(!hadController||updatePrompted)return;
+      updatePrompted=true;
+      showToast('Versi baru Paperly tersedia. Muat ulang halaman untuk memperbarui.');
+    });
+    /* Saat pengguna kembali ke tab, periksa apakah ada aset UI yang lebih baru
+       agar perubahan tampilan tidak tertahan di cache versi lama. */
+    document.addEventListener('visibilitychange',()=>{
+      if(document.visibilityState==='visible')registration.update().catch(()=>{});
+    });
     clearInterval(offlineCacheTimer);
     offlineCacheTimer=setInterval(trim,6*60*60*1000);
   }).catch(()=>{});
