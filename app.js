@@ -249,7 +249,6 @@ function themeApplyLoading(show,detail){
     if(desc)desc.textContent=info.desc||THEME_LOADING_DEFAULT.desc;
   }
   el.classList.toggle('show',!!show);el.setAttribute('aria-hidden',show?'false':'true');
-  document.body.classList.toggle('is-theme-busy',!!show);
 }
 function withThemeApplyLoading(work,detail){
   const el=document.getElementById('themeApplyLoading');
@@ -1452,8 +1451,10 @@ function initThemeSettings(){
   suggestions?.addEventListener('click',e=>{
     const button=e.target.closest('[data-theme-swatch]');if(!button)return;
     const swatch=THEME_SUGGESTIONS.find(item=>item.id===button.dataset.themeSwatch);if(!swatch)return;
-    themeSpectrumState=themeSpectrumFromHex(swatch.base);
-    themeApplyBaseColor(swatch.base);
+    withThemeApplyLoading(()=>{
+      themeSpectrumState=themeSpectrumFromHex(swatch.base);
+      themeApplyBaseColor(swatch.base);
+    },{title:'Menerapkan tema…',desc:`Memadukan warna ${swatch.label} ke seluruh aplikasi.`});
   });
   document.getElementById('themeShuffleSuggestions')?.addEventListener('click',()=>{
     if(themeSuggestionOrder.length>1){const offset=1+Math.floor(Math.random()*(themeSuggestionOrder.length-1));themeSuggestionOrder=themeSuggestionOrder.slice(offset).concat(themeSuggestionOrder.slice(0,offset));themeRenderSuggestions();themePersistSuggestions();}
@@ -1633,13 +1634,13 @@ function storageTreeValue(value){
   return String(value);
 }
 function storageTreeFields(record){
-  return Object.entries(record||{}).filter(([key])=>key!=='data').map(([key,value])=>`<div class="storage-tree-field"><dt>${escapeHTML(key)}</dt><dd>${escapeHTML(storageTreeValue(value))}</dd></div>`).join('');
+  return Object.entries(record||{}).filter(([key])=>key!=='data').map(([key,value])=>`<div class="storage-tree-field"><dt>${escapeHTML(key)}</dt><dd tabindex="0" title="Klik untuk menyalin nilai">${escapeHTML(storageTreeValue(value))}</dd></div>`).join('');
 }
 function storageTreeData(record){
   const data=record&&record.data;
   if(!data||typeof data!=='object')return '';
   const keys=Object.keys(data);
-  const rows=keys.slice(0,30).map(key=>`<div class="storage-tree-field"><dt>${escapeHTML(key)}</dt><dd>${escapeHTML(storageTreeValue(data[key]))}</dd></div>`).join('');
+  const rows=keys.slice(0,30).map(key=>`<div class="storage-tree-field"><dt>${escapeHTML(key)}</dt><dd tabindex="0" title="Klik untuk menyalin nilai">${escapeHTML(storageTreeValue(data[key]))}</dd></div>`).join('');
   return `<details class="storage-tree-branch storage-tree-data"><summary><span class="storage-tree-bullet pref"></span><span class="storage-tree-label">data</span><span class="storage-tree-meta">${keys.length} field</span></summary><div class="storage-tree-content"><dl class="storage-tree-fields">${rows||'<div class="storage-tree-empty">Objek kosong.</div>'}</dl>${keys.length>30?`<p class="storage-tree-more">+${keys.length-30} field lainnya tidak ditampilkan.</p>`:''}</div></details>`;
 }
 function storageTreeRecord(record,label,tone){
@@ -1703,8 +1704,6 @@ async function renderStoragePageContent(){
     <div class="storage-actions"><button type="button" class="mini-button ghost" data-storage-reset="backups" ${backups.length?'':'disabled'}>Hapus semua cadangan</button></div>
   </article>`;
 
-  const confirmBar='';
-
   const tree=`<div class="storage-tree" role="tree" aria-label="Tree view data tersimpan">
     ${storageTreeDatabase(THEME_DB,THEME_STORE,themeRecords,themeCount,themeTone)}
     ${storageTreeDatabase(OFFLINE_DB,OFFLINE_STORE,backupRecords,records.length,'backup')}
@@ -1727,6 +1726,107 @@ async function renderStoragePage(){
     if(body)body.innerHTML=`<p class="storage-loading">Data tidak dapat dibaca. ${escapeHTML(error&&error.message?error.message:'Terjadi kesalahan.')}</p>`;
     if(cards)cards.innerHTML='';
   }finally{storageBusy=false}
+}
+function storageAnimateTree(){
+  const body=document.getElementById('storageBody');if(!body)return;
+  body.querySelectorAll('.storage-tree-record').forEach((record,index)=>record.style.setProperty('--tree-i',String(Math.min(index,24))));
+}
+function storageTreeSetOpen(open){
+  const body=document.getElementById('storageBody');if(!body)return;
+  body.querySelectorAll('details').forEach(detail=>{detail.open=!!open});
+}
+function storageTreeApplyFilter(){
+  const body=document.getElementById('storageBody');
+  if(!body)return;
+  const input=document.getElementById('storageTreeFilter');
+  const info=document.getElementById('storageTreeFilterInfo');
+  const query=(input&&input.value?input.value:'').trim().toLowerCase();
+  const roots=[...body.querySelectorAll('.storage-tree-root')];
+  if(!query){
+    roots.forEach(root=>{root.hidden=false});
+    body.querySelectorAll('.storage-tree-field,.storage-tree-record,.storage-tree-branch,.storage-tree-list,.storage-tree-empty').forEach(el=>{el.hidden=false});
+    body.querySelectorAll('details').forEach(detail=>{detail.open=!detail.classList.contains('storage-tree-data')&&!detail.closest('.storage-tree-record')});
+    body.classList.remove('is-filtering');
+    if(info)info.textContent='';
+    return;
+  }
+  body.classList.add('is-filtering');
+  let matched=0,total=0;
+  roots.forEach(root=>{
+    const rootSummary=root.querySelector(':scope > summary');
+    const dbMatch=!!rootSummary&&rootSummary.textContent.toLowerCase().includes(query);
+    let rootVisible=false;
+    root.querySelectorAll('.storage-tree-record').forEach(record=>{
+      total++;
+      const recordSummary=record.querySelector(':scope > details > summary');
+      const summaryMatch=!!recordSummary&&recordSummary.textContent.toLowerCase().includes(query);
+      const fields=[...record.querySelectorAll('.storage-tree-field')];
+      let fieldMatch=false;
+      fields.forEach(field=>{
+        const match=field.textContent.toLowerCase().includes(query);
+        field.hidden=!dbMatch&&!summaryMatch&&!match;
+        if(match)fieldMatch=true;
+      });
+      const visible=dbMatch||summaryMatch||fieldMatch;
+      record.hidden=!visible;
+      if(visible){
+        matched++;rootVisible=true;
+        record.open=true;
+        record.querySelectorAll('details').forEach(detail=>{detail.open=true});
+      }else{
+        record.open=false;
+      }
+    });
+    root.hidden=!(rootVisible||dbMatch);
+    if(!root.hidden)root.open=true;
+  });
+  if(info)info.textContent=matched?`${matched} dari ${total} record cocok`:'Tidak ada record cocok';
+}
+async function storageCopyField(field){
+  const value=(field.textContent||'').trim();
+  if(!value||value==='—')return;
+  try{
+    await navigator.clipboard.writeText(value);
+    showToast('Nilai field disalin.');
+  }catch{
+    showToast('Nilai tidak dapat disalin di browser ini.');
+  }
+}
+function openStorageResetDialog(action,trigger){
+  const dialog=document.getElementById('storageResetDialog');
+  const info=storageConfirmText(action);
+  if(!dialog||!info)return;
+  storagePending=action;
+  storageResetReturnFocus=trigger||document.activeElement;
+  const title=document.getElementById('storageResetTitle');
+  const copy=document.getElementById('storageResetCopy');
+  const impact=document.getElementById('storageResetImpact');
+  const confirm=document.getElementById('storageResetConfirm');
+  if(title)title.textContent=info.title;
+  if(copy)copy.textContent=info.desc;
+  if(impact)impact.textContent=info.impact||'';
+  if(confirm){
+    const label=confirm.querySelector('span:first-child');
+    if(label)label.textContent=info.confirm||'Ya, hapus';
+  }
+  dialog.classList.add('open');dialog.setAttribute('aria-hidden','false');
+  requestAnimationFrame(()=>document.getElementById('storageResetCancel')?.focus({preventScroll:true}));
+}
+function closeStorageResetDialog(restoreFocus=true){
+  const dialog=document.getElementById('storageResetDialog');
+  if(!dialog||!dialog.classList.contains('open'))return;
+  dialog.classList.remove('open');dialog.setAttribute('aria-hidden','true');
+  storagePending=null;
+  const target=storageResetReturnFocus;
+  storageResetReturnFocus=null;
+  if(restoreFocus&&target&&document.contains(target)){try{target.focus({preventScroll:true})}catch{}}
+}
+async function runStorageReset(action){
+  const info=storageConfirmText(action);
+  await withThemeApplyLoading(async()=>{
+    await storageApplyReset(action);
+    if(location.hash==='#storage')await renderStoragePageContent();
+  },info.loading);
 }
 async function storageResetTheme(clearSuggestions){
   themeConfig={...THEME_DEFAULTS};
@@ -1772,15 +1872,42 @@ function initStoragePage(){
   storagePageReady=true;
   document.getElementById('storageRefresh')?.addEventListener('click',()=>renderStoragePage());
   document.getElementById('openStorageFromSettings')?.addEventListener('click',()=>{closeThemeSettings();if(location.hash==='#storage')renderStoragePage();});
-  document.getElementById('storageResetAll')?.addEventListener('click',()=>{storagePending='all';renderStoragePage()});
+  const resetAll=document.getElementById('storageResetAll');
+  if(resetAll&&!resetAll.dataset.bound){resetAll.dataset.bound='1';resetAll.addEventListener('click',()=>openStorageResetDialog('all',resetAll))}
+  const filter=document.getElementById('storageTreeFilter');
+  if(filter&&!filter.dataset.bound){filter.dataset.bound='1';filter.addEventListener('input',storageTreeApplyFilter)}
+  const expand=document.getElementById('storageExpandAll');
+  if(expand&&!expand.dataset.bound){expand.dataset.bound='1';expand.addEventListener('click',()=>storageTreeSetOpen(true))}
+  const collapse=document.getElementById('storageCollapseAll');
+  if(collapse&&!collapse.dataset.bound){collapse.dataset.bound='1';collapse.addEventListener('click',()=>{storageTreeSetOpen(false)})}
+  const resetDialog=document.getElementById('storageResetDialog');
+  if(resetDialog&&!resetDialog.dataset.bound){
+    resetDialog.dataset.bound='1';
+    resetDialog.addEventListener('click',e=>{if(e.target===resetDialog)closeStorageResetDialog()});
+    resetDialog.addEventListener('keydown',e=>{
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeStorageResetDialog()}
+      else trapDialogFocus(resetDialog,e);
+    });
+    document.getElementById('storageResetCancel')?.addEventListener('click',()=>closeStorageResetDialog());
+    document.getElementById('storageResetConfirm')?.addEventListener('click',async()=>{
+      const action=storagePending;
+      closeStorageResetDialog(false);
+      if(action)await runStorageReset(action);
+    });
+  }
   if(page&&!page.dataset.storageBound){
     page.dataset.storageBound='1';
     page.addEventListener('click',async e=>{
       const reset=e.target.closest('[data-storage-reset]');
-      if(reset){storagePending=reset.dataset.storageReset;renderStoragePage();return}
-      if(e.target.closest('[data-storage-cancel]')){storagePending=null;renderStoragePage();return}
-      const confirm=e.target.closest('[data-storage-confirm]');
-      if(confirm){const action=confirm.dataset.storageConfirm;storagePending=null;await storageApplyReset(action);renderStoragePage();}
+      if(reset){openStorageResetDialog(reset.dataset.storageReset,reset);return}
+      const field=e.target.closest('.storage-tree-field dd');
+      if(field){await storageCopyField(field);return}
+    });
+    page.addEventListener('keydown',async e=>{
+      if(e.key!=='Enter'&&e.key!==' ')return;
+      const field=e.target.closest('.storage-tree-field dd');
+      if(!field)return;
+      e.preventDefault();await storageCopyField(field);
     });
   }
   if(location.hash==='#storage')renderStoragePage();
@@ -2017,7 +2144,7 @@ function commitPage(target){
   document.querySelectorAll('.page-section').forEach(section=>section.classList.toggle('active',section.dataset.page===target));
   document.querySelectorAll('.nav-link').forEach(link=>{const active=link.dataset.nav===target;link.classList.toggle('active',active);if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')});
   document.documentElement.classList.toggle('home-away',target!=='home');
-  if(target!=='storage')storagePending=null;
+  if(target!=='storage'){if(storagePending)closeStorageResetDialog(false)}
   setSidebarOpen(false);
   if(target==='storage')renderStoragePage();
 }
