@@ -239,14 +239,22 @@ function applyThemeConfig(){
   else if(themeTimeTimer){clearInterval(themeTimeTimer);themeTimeTimer=0}
   syncThemeSettingsUI();
 }
-function themeApplyLoading(show){
+const THEME_LOADING_DEFAULT={title:'Menerapkan tema…',desc:'Menyesuaikan tampilan aplikasi.'};
+function themeApplyLoading(show,detail){
   const el=document.getElementById('themeApplyLoading');if(!el)return;
+  if(show){
+    const info=detail||THEME_LOADING_DEFAULT;
+    const title=el.querySelector('strong'),desc=el.querySelector('.theme-apply-loading-card>span:last-child');
+    if(title)title.textContent=info.title||THEME_LOADING_DEFAULT.title;
+    if(desc)desc.textContent=info.desc||THEME_LOADING_DEFAULT.desc;
+  }
   el.classList.toggle('show',!!show);el.setAttribute('aria-hidden',show?'false':'true');
+  document.body.classList.toggle('is-theme-busy',!!show);
 }
-function withThemeApplyLoading(work){
+function withThemeApplyLoading(work,detail){
   const el=document.getElementById('themeApplyLoading');
   if(!el){return Promise.resolve(work());}
-  themeApplyLoading(true);
+  themeApplyLoading(true,detail);
   return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(async()=>{
     try{resolve(await work())}finally{themeApplyLoading(false)}
   })));
@@ -1552,7 +1560,7 @@ function initShortcutDialog(){
   });
 }
 /* ===== Transparansi data IndexedDB (halaman) ===== */
-let storagePending=null,storageBusy=false,storagePageReady=false;
+let storagePending=null,storageBusy=false,storagePageReady=false,storageResetReturnFocus=null;
 const STORAGE_MODE_LABEL={light:'Terang',dark:'Gelap',system:'Ikuti sistem'};
 function themeReadRecord(id){
   return themeDb().then(db=>new Promise(resolve=>{
@@ -1591,9 +1599,27 @@ function themeConfigSummary(config,record){
   return {text:parts.join(' · '),when};
 }
 function storageConfirmText(action){
-  if(action==='theme')return {title:'Reset tema?',desc:'Mode, warna, dan sudut kembali ke bawaan. Data tema dihapus dari perangkat.'};
-  if(action==='backups')return {title:'Hapus semua cadangan?',desc:'Salinan otomatis pekerjaan dihapus. Dokumen yang sedang terbuka tidak ikut terhapus.'};
-  return {title:'Hapus semua data aplikasi?',desc:'Tema dan seluruh cadangan di perangkat ini dihapus. Tindakan ini tidak bisa dibatalkan.'};
+  if(action==='theme')return {
+    title:'Reset tema?',
+    desc:'Mode, warna, dan sudut kembali ke bawaan. Data tema dihapus dari perangkat.',
+    impact:'Tema kustom, saran warna, dan pilihan mode di perangkat ini akan dihapus. Cadangan pekerjaan tetap aman.',
+    confirm:'Ya, reset tema',
+    loading:{title:'Mereset tema…',desc:'Mengembalikan tampilan ke bawaan aplikasi.'}
+  };
+  if(action==='backups')return {
+    title:'Hapus semua cadangan?',
+    desc:'Salinan otomatis pekerjaan dihapus. Dokumen yang sedang terbuka tidak ikut terhapus.',
+    impact:'Seluruh riwayat backup di perangkat ini akan hilang. Dokumen yang sedang terbuka di tab ini tetap bisa dilanjutkan dan disimpan.',
+    confirm:'Ya, hapus cadangan',
+    loading:{title:'Menghapus cadangan…',desc:'Membersihkan salinan pekerjaan dari perangkat ini.'}
+  };
+  return {
+    title:'Hapus semua data aplikasi?',
+    desc:'Tema dan seluruh cadangan di perangkat ini dihapus. Tindakan ini tidak bisa dibatalkan.',
+    impact:'Tema kustom, saran warna, preferensi kecil, dan semua salinan pekerjaan akan dihapus permanen dari browser ini.',
+    confirm:'Ya, hapus semua',
+    loading:{title:'Menghapus semua data…',desc:'Membersihkan tema, cadangan, dan preferensi aplikasi.'}
+  };
 }
 function storageTreeValue(value){
   if(value===null||value===undefined)return '—';
@@ -1639,7 +1665,6 @@ async function renderStoragePageContent(){
   const prefs=records.filter(record=>record&&(record.kind==='meta'||record.id==='quick-shuffle'));
   const backupBytes=backups.reduce((total,record)=>total+(record.size||0),0);
   const summary=themeConfigSummary(themeRecord||themeConfig,themeRecord);
-  const pending=storagePending?storageConfirmText(storagePending):null;
   const themeTone=themeRecord?'theme':'muted';
   const themeCount=(themeRecord?1:0)+(suggestionRecord?1:0);
   const themeRecords=`${themeRecord?storageTreeRecord(themeRecord,'theme','theme'):''}${suggestionRecord?storageTreeRecord(suggestionRecord,'theme-suggestions','pref'):''}`;
@@ -1678,19 +1703,18 @@ async function renderStoragePageContent(){
     <div class="storage-actions"><button type="button" class="mini-button ghost" data-storage-reset="backups" ${backups.length?'':'disabled'}>Hapus semua cadangan</button></div>
   </article>`;
 
-  const confirmBar=pending?`<div class="storage-confirm" role="alert">
-    <div><strong>${escapeHTML(pending.title)}</strong><span>${escapeHTML(pending.desc)}</span></div>
-    <div class="storage-confirm-actions"><button type="button" class="mini-button" data-storage-cancel>Batal</button><button type="button" class="mini-button storage-danger" data-storage-confirm="${storagePending}">Ya, hapus</button></div>
-  </div>`:'';
+  const confirmBar='';
 
   const tree=`<div class="storage-tree" role="tree" aria-label="Tree view data tersimpan">
     ${storageTreeDatabase(THEME_DB,THEME_STORE,themeRecords,themeCount,themeTone)}
     ${storageTreeDatabase(OFFLINE_DB,OFFLINE_STORE,backupRecords,records.length,'backup')}
   </div>`;
   if(cards)cards.innerHTML=themeCard+backupsCard;
-  body.innerHTML=confirmBar+tree+`<p class="storage-footnote">Data ini hanya ada di browser Anda. Menutup aplikasi tidak menghapusnya; menghapus data browser akan mengosongkannya juga.</p>`;
+  body.innerHTML=tree+`<p class="storage-footnote">Data ini hanya ada di browser Anda. Menutup aplikasi tidak menghapusnya; menghapus data browser akan mengosongkannya juga.</p>`;
   if(cards)cards.querySelectorAll('[data-icon]').forEach(el=>{const svg=icon(el.dataset.icon);if(svg)el.innerHTML=svg});
   if(overview)overview.querySelectorAll('[data-icon]').forEach(el=>{const svg=icon(el.dataset.icon);if(svg)el.innerHTML=svg});
+  storageAnimateTree();
+  storageTreeApplyFilter();
   const resetAll=document.getElementById('storageResetAll');
   if(resetAll){const hasData=!!themeRecord||!!suggestionRecord||records.length>0;resetAll.disabled=!hasData;resetAll.title=hasData?'Hapus tema dan seluruh cadangan':'Tidak ada data aplikasi';}
 }
