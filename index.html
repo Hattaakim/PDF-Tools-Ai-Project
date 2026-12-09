@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="styles.css?v=63">
+  <link rel="stylesheet" href="styles.css?v=64">
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -88,6 +88,17 @@
             <div class="storage-tree-head">
               <div><span class="eyebrow"><span class="eyebrow-dot"></span>PETA PENYIMPANAN</span><h2 id="storageTreeTitle">Tree view data</h2><p>Klik cabang untuk melihat database, object store, record, dan field yang tersimpan.</p></div>
               <div class="storage-tree-legend"><span><i class="legend-dot legend-theme"></i>Tema</span><span><i class="legend-dot legend-backup"></i>Cadangan</span><span><i class="legend-dot legend-pref"></i>Preferensi</span></div>
+            </div>
+            <div class="storage-tree-tools">
+              <label class="storage-tree-search" for="storageTreeFilter">
+                <span class="storage-tree-search-icon" aria-hidden="true">⌕</span>
+                <input id="storageTreeFilter" type="search" placeholder="Cari record, field, atau nilai…" autocomplete="off" spellcheck="false">
+                <span class="storage-tree-filter-info" id="storageTreeFilterInfo" aria-live="polite"></span>
+              </label>
+              <div class="storage-tree-actions">
+                <button type="button" class="mini-button ghost" id="storageExpandAll" data-tree-action="expand"><span aria-hidden="true">⊞</span> Buka semua</button>
+                <button type="button" class="mini-button ghost" id="storageCollapseAll" data-tree-action="collapse"><span aria-hidden="true">⊟</span> Tutup semua</button>
+              </div>
             </div>
             <div class="storage-body" id="storageBody"></div>
           </section>
@@ -569,6 +580,19 @@
       <p class="offline-restore-note">Backup dan aset antarmuka hanya disimpan di browser ini dan dibersihkan otomatis saat sudah lama tidak dipakai.</p>
     </section>
   </div>
+  <div class="doc-confirm-backdrop storage-reset-backdrop" id="storageResetDialog" aria-hidden="true">
+    <section class="doc-confirm storage-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="storageResetTitle" aria-describedby="storageResetCopy">
+      <div class="doc-confirm-icon" aria-hidden="true">⚠</div>
+      <span class="offline-restore-eyebrow">KONFIRMASI PENYIMPANAN</span>
+      <h2 id="storageResetTitle">Hapus semua data?</h2>
+      <p id="storageResetCopy">Tema dan seluruh cadangan di perangkat ini dihapus. Tindakan ini tidak bisa dibatalkan.</p>
+      <div class="storage-reset-impact" id="storageResetImpact" role="note"></div>
+      <div class="doc-confirm-actions">
+        <button type="button" class="button-quiet" id="storageResetCancel">Batal</button>
+        <button type="button" class="button-primary storage-reset-confirm" id="storageResetConfirm"><span>Ya, hapus</span><span>→</span></button>
+      </div>
+    </section>
+  </div>
   <div class="theme-apply-loading" id="themeApplyLoading" aria-hidden="true" role="status" aria-live="polite">
     <div class="theme-apply-loading-card"><span class="theme-apply-spinner" aria-hidden="true"></span><strong>Menerapkan tema…</strong><span>Menyesuaikan tampilan aplikasi.</span></div>
   </div>
@@ -651,6 +675,6 @@
   <script src="vendor/pdf.min.js"></script>
   <script src="vendor/fflate.js"></script>
   <script src="vendor/sql-wasm.js"></script>
-  <script src="app.js?v=63"></script>
+  <script src="app.js?v=64"></script>
 </body>
 </html>
