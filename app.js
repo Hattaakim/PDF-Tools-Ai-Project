@@ -2339,7 +2339,7 @@ const SHEET_MAX_COLS=26,SHEET_MAX_ROWS=120;
 const SHEET_FONTS={sans:{css:"'DM Sans',Arial,sans-serif",label:'Sans'},serif:{css:"Georgia,'Times New Roman',serif",label:'Serif'},mono:{css:"'Courier New',monospace",label:'Mono'}};
 const SHEET_PAPERS={a4:{w:595.28,h:841.89,label:'A4'},a3:{w:841.89,h:1190.55,label:'A3'},a5:{w:419.53,h:595.28,label:'A5'},b5:{w:498.9,h:708.66,label:'B5'},letter:{w:612,h:792,label:'Letter'},legal:{w:612,h:1008,label:'Legal'},f4:{w:609.45,h:935.43,label:'F4 / Folio'}};
 const SHEET_STD_FONTS={sans:{r:StandardFonts.Helvetica,b:StandardFonts.HelveticaBold,i:StandardFonts.HelveticaOblique,bi:StandardFonts.HelveticaBoldOblique},serif:{r:StandardFonts.TimesRoman,b:StandardFonts.TimesRomanBold,i:StandardFonts.TimesRomanItalic,bi:StandardFonts.TimesRomanBoldItalic},mono:{r:StandardFonts.Courier,b:StandardFonts.CourierBold,i:StandardFonts.CourierOblique,bi:StandardFonts.CourierBoldOblique}};
-const SHEET_PDF_DEFAULTS={paper:'a4',orientation:'auto',layout:'fit',border:'all',fontScale:1,margins:'normal',title:true,header:true,rowNumbers:true,pageNumbers:true,pageNumPos:'center'};
+const SHEET_PDF_DEFAULTS={paper:'a4',orientation:'auto',layout:'fit',border:'all',fontScale:1,margins:'normal',title:true,header:true,rowNumbers:true,pageNumbers:true,pageNumPos:'center',scope:'all',tableColor:'auto',tableColorCustom:'#ffffff'};
 const SHEET_DEFAULT_COL_W=108,SHEET_DEFAULT_ROW_H=30,SHEET_MIN_COL_W=48,SHEET_MIN_ROW_H=22,SHEET_MAX_COL_W=480,SHEET_MAX_ROW_H=240;
 const SHEET_FORMULA_DOCS=[
   {group:'Matematika',fn:'SUM',args:'A1:A9',desc:'Menjumlahkan angka atau rentang.'},
@@ -2368,7 +2368,7 @@ let sheetCustomFonts=[];
 let sheetFormulaPrev='',sheetFormulaInserting=false,sheetFormulaCaret=null;
 const sheetPdfState={open:false,token:0,doc:null,pages:0,page:1,busy:false,bytes:null,options:null,returnFocus:null,landscape:false};
 let sheetPreviewTimer=null;
-const sheet={cols:16,rows:40,cells:{},vars:{},merges:[],colW:{},rowH:{},sel:{r:0,c:0},anchor:{r:0,c:0},editing:null,editOriginal:'',history:[],future:[],dragging:false,touchTap:null,touchTimer:null,fillDrag:null,resize:null,initialized:false,exported:false,exportToken:0,_cache:null,_varCache:null,_display:null};
+const sheet={cols:16,rows:40,cells:{},vars:{},merges:[],colW:{},rowH:{},sel:{r:0,c:0},active:{r:0,c:0},anchor:{r:0,c:0},pageBreaks:{rows:[],cols:[]},printAreas:[],editing:null,editOriginal:'',history:[],future:[],dragging:false,touchTap:null,touchTimer:null,fillDrag:null,resize:null,initialized:false,exported:false,exportToken:0,_cache:null,_varCache:null,_display:null};
 let sheetLeaveReturnFocus=null,sheetPageReturnFocus=null;
 
 function sheetColName(c){let s='';c++;while(c>0){const m=(c-1)%26;s=String.fromCharCode(65+m)+s;c=Math.floor((c-1)/26)}return s}
@@ -2405,8 +2405,8 @@ function sheetEvalVar(name,stack){const key=Object.keys(sheet.vars).find(k=>k.to
 function sheetEvalCell(r,c,stack){if(r<0||c<0||r>=SHEET_MAX_ROWS||c>=SHEET_MAX_COLS)throw Error('#REF!');const key=sheetKey(r,c),cache=sheet._cache||(sheet._cache=new Map());if(cache.has(key))return cache.get(key);const cell=sheet.cells[key];if(!cell||cell.v===''||cell.v==null){cache.set(key,'');return ''}const raw=String(cell.v);if(raw[0]!=='='){const val=sheetCoerce(raw);cache.set(key,val);return val}const id='cell:'+r+':'+c;if(stack.has(id))throw Error('#CYCLE!');const next=new Set(stack);next.add(id);const val=sheetParseFormula(raw.slice(1),next);cache.set(key,val);return val}
 function sheetFormatValue(v,style){const fmt=style&&style.fmt||'auto';if(v===''||v==null)return {text:'',type:'empty',error:false};if(typeof v==='boolean')return {text:v?'TRUE':'FALSE',type:'text',error:false};if(typeof v==='number'){if(!Number.isFinite(v))return {text:'#NUM!',type:'error',error:true};let text;if(fmt==='currency')text='Rp '+v.toLocaleString('id-ID',{maximumFractionDigits:0});else if(fmt==='percent')text=(v*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%';else if(fmt==='number')text=v.toLocaleString('id-ID',{maximumFractionDigits:2});else if(fmt==='text')text=String(v);else text=Number.isInteger(v)?String(v):String(Math.round(v*1e6)/1e6);return {text,type:'number',error:false}}return {text:String(v),type:'text',error:false}}
 function sheetDisplay(r,c){const key=sheetKey(r,c),cache=sheet._display||(sheet._display=new Map());if(cache.has(key))return cache.get(key);const cell=sheet.cells[key],style=cell&&cell.s||{};let out={text:'',type:'empty',error:false};if(cell&&cell.v!==''&&cell.v!=null){try{out=sheetFormatValue(sheetEvalCell(r,c,new Set()),style)}catch(e){out={text:sheetErrText(e),type:'error',error:true}}}cache.set(key,out);return out}
-function sheetSnapshot(){return JSON.stringify({cells:sheet.cells,vars:sheet.vars,cols:sheet.cols,rows:sheet.rows,merges:sheet.merges||[],colW:sheet.colW||{},rowH:sheet.rowH||{}})}
-function sheetRestore(snap){const data=JSON.parse(snap);sheet.cells=data.cells;sheet.vars=data.vars;sheet.cols=data.cols;sheet.rows=data.rows;sheet.merges=data.merges||[];sheet.colW=data.colW||{};sheet.rowH=data.rowH||{};sheet.sel={r:Math.min(sheet.sel.r,sheet.rows-1),c:Math.min(sheet.sel.c,sheet.cols-1)};sheet.anchor={...sheet.sel};sheet.editing=null;sheetMarkDirty();sheetRefresh();renderSheetVars()}
+function sheetSnapshot(){return JSON.stringify({cells:sheet.cells,vars:sheet.vars,cols:sheet.cols,rows:sheet.rows,merges:sheet.merges||[],colW:sheet.colW||{},rowH:sheet.rowH||{},pageBreaks:sheet.pageBreaks||{rows:[],cols:[]},printAreas:sheet.printAreas||[]})}
+function sheetRestore(snap){const data=JSON.parse(snap);sheet.cells=data.cells;sheet.vars=data.vars;sheet.cols=data.cols;sheet.rows=data.rows;sheet.merges=data.merges||[];sheet.colW=data.colW||{};sheet.rowH=data.rowH||{};sheet.sel={r:Math.min(sheet.sel.r,sheet.rows-1),c:Math.min(sheet.sel.c,sheet.cols-1)};sheet.active={r:Math.min((sheet.active||sheet.sel).r,sheet.rows-1),c:Math.min((sheet.active||sheet.sel).c,sheet.cols-1)};sheet.anchor={...sheet.sel};sheet.pageBreaks={rows:[...(data.pageBreaks&&data.pageBreaks.rows||[])],cols:[...(data.pageBreaks&&data.pageBreaks.cols||[])]};sheet.printAreas=(data.printAreas||[]).map(a=>({...a}));sheetSyncBreakList&&sheetSyncBreakList();sheet.editing=null;sheetMarkDirty();sheetRefresh();renderSheetVars()}
 function sheetPushHistory(){sheet.history.push(sheetSnapshot());if(sheet.history.length>80)sheet.history.shift();sheet.future=[]}
 function sheetUndo(){if(!sheet.history.length)return;sheet.future.push(sheetSnapshot());sheetRestore(sheet.history.pop())}
 function sheetRedo(){if(!sheet.future.length)return;sheet.history.push(sheetSnapshot());sheetRestore(sheet.future.pop())}
@@ -2437,7 +2437,7 @@ function renderSheetGrid(){
     for(let c=0;c<cols;c++){
       if(covered.has(r+':'+c))continue;
       const key=sheetKey(r,c),cell=sheet.cells[key],style=cell&&cell.s||{},view=sheetDisplay(r,c),m=anchorMap.get(r+':'+c);
-      const align=style.align||(view.type==='number'?'right':'left'),sel=sheetIsSelected(r,c),active=sheet.sel.r===r&&sheet.sel.c===c;
+      const align=style.align||(view.type==='number'?'right':'left'),sel=sheetIsSelected(r,c),active=sheet.active.r===r&&sheet.active.c===c;
       const spanRows=m?m.r2-m.r1+1:1,spanCols=m?m.c2-m.c1+1:1;
       let st=`text-align:${align};`;
       if(style.color)st+=`color:${style.color};`;
@@ -2457,7 +2457,7 @@ function renderSheetGrid(){
     html+='</tr>';
   }
   html+='</tbody></table>';host.innerHTML=html;
-  const handle=document.createElement('div');handle.id='sheetFillHandle';handle.className='sheet-fill-handle';handle.title='Tarik untuk mengisi sel lain atau menyalin rumus';handle.setAttribute('aria-hidden','true');host.appendChild(handle);
+  const handle=document.createElement('div');handle.id='sheetFillHandle';handle.className='sheet-fill-handle';handle.title='Tarik untuk mengisi sel lain atau menyalin rumus';handle.setAttribute('aria-hidden','true');host.appendChild(handle);renderSheetMarks();
   sheetUpdateSelectionUI();sheetPositionFillHandle();
 }
 function sheetOffsetRefs(raw,dr,dc){if(typeof raw!=='string'||raw[0]!=='=')return raw;return raw.replace(/(?<![A-Za-z0-9_])(\$?)([A-Za-z]{1,3})(\$?)(\d+)(?![A-Za-z0-9_])/g,(full,dcol,col,drow,row)=>{let cn=sheetColIndex(col),rn=+row-1;if(!dcol)cn+=dc;if(!drow)rn+=dr;if(cn<0||rn<0)return '#REF!';return dcol+sheetColName(cn)+drow+(rn+1)})}
@@ -2469,37 +2469,171 @@ function sheetApplyColWidth(c,w){const value=Math.max(SHEET_MIN_COL_W,Math.min(S
 function sheetApplyRowHeight(r,h){const value=Math.max(SHEET_MIN_ROW_H,Math.min(SHEET_MAX_ROW_H,Math.round(h)));sheet.rowH[r]=value;const tr=document.querySelector(`#sheetGrid tr[data-rowtr="${r}"]`);if(tr)tr.style.height=value+'px';return value}
 function sheetAutoFitCol(c){const merges=(sheet.merges||[]).map(m=>({r1:Math.max(0,Math.min(m.r1,sheet.rows-1)),c1:Math.max(0,Math.min(m.c1,sheet.cols-1)),r2:Math.min(m.r2,sheet.rows-1),c2:Math.min(m.c2,sheet.cols-1)}));const covered=new Set();for(const m of merges)for(let r=m.r1;r<=m.r2;r++)for(let cc=m.c1;cc<=m.c2;cc++)if(r!==m.r1||cc!==m.c1)covered.add(r+':'+cc);let w=SHEET_MIN_COL_W;const head=sheetMeasureText(sheetColName(c),'700 10px DM Sans, sans-serif')+26;w=Math.max(w,head);for(let r=0;r<sheet.rows;r++){if(covered.has(r+':'+c))continue;const view=sheetDisplay(r,c);if(!view||!view.text)continue;const style=(sheet.cells[sheetKey(r,c)]||{}).s||{},px=Math.round((style.fs||9)*1.35*10)/10,font=sheetFontSpec(style,px);if(style.wrap){for(const word of String(view.text).split(/\s+/))w=Math.max(w,sheetMeasureText(word,font)+18)}else{for(const line of String(view.text).split(/\n/))w=Math.max(w,sheetMeasureText(line,font)+18)}}sheetPushHistory();sheetApplyColWidth(c,Math.min(SHEET_MAX_COL_W,w));sheetRefresh();showToast(`Lebar kolom ${sheetColName(c)} disesuaikan.`)}
 function sheetAutoFitRow(r){let h=SHEET_MIN_ROW_H;for(let c=0;c<sheet.cols;c++){const view=sheetDisplay(r,c);const style=(sheet.cells[sheetKey(r,c)]||{}).s||{},px=Math.round((style.fs||9)*1.35*10)/10;if(!view||!view.text){h=Math.max(h,Math.ceil(px*1.4)+10);continue}if(style.wrap){const lines=sheetWrappedLineCount(view.text,sheetFontSpec(style,px),Math.max(24,sheetColWidth(c)-14));h=Math.max(h,Math.ceil(lines*px*1.4)+10)}else h=Math.max(h,Math.ceil(px*1.4)+10)}sheetPushHistory();sheetApplyRowHeight(r,Math.min(SHEET_MAX_ROW_H,h));sheetRefresh();showToast(`Tinggi baris ${r+1} disesuaikan.`)}
-function sheetFocusActive(){const td=sheetCellNode(sheet.sel.r,sheet.sel.c);if(!td)return;document.querySelectorAll('#sheetGrid .sheet-cell[tabindex="0"]').forEach(el=>el.tabIndex=-1);td.tabIndex=0;td.focus({preventScroll:true});try{td.scrollIntoView({block:'nearest',inline:'nearest'})}catch{}}
-function sheetSyncFormula(force){const f=document.getElementById('sheetFormula');if(f&&(force||document.activeElement!==f)){f.value=sheetRaw(sheet.sel.r,sheet.sel.c);sheetFormulaCaret=null}sheetUpdateToolbarState()}
-function sheetUpdateSelectionUI(){const g=sheetNormRange();document.querySelectorAll('#sheetGrid .sheet-cell').forEach(td=>{const r=+td.dataset.r,c=+td.dataset.c,sel=r>=g.r1&&r<=g.r2&&c>=g.c1&&c<=g.c2,active=sheet.sel.r===r&&sheet.sel.c===c;td.classList.toggle('sel',sel);td.classList.toggle('active',active);td.setAttribute('aria-selected',sel?'true':'false');td.tabIndex=active?0:-1});const ref=document.getElementById('sheetCellRef'),info=document.getElementById('sheetSelection');const single=sheet.sel.r===sheet.anchor.r&&sheet.sel.c===sheet.anchor.c;const label=single?sheetKey(sheet.sel.r,sheet.sel.c):`${sheetKey(g.r1,g.c1)}:${sheetKey(g.r2,g.c2)}`;if(ref)ref.textContent=label;if(info)info.textContent=single?label:`${label} · ${(g.r2-g.r1+1)*(g.c2-g.c1+1)} sel`;sheetSyncFormula(false);sheetUpdateToolbarState();sheetPositionFillHandle()}
-function sheetUpdateToolbarState(){const activeCell=sheet.cells[sheetKey(sheet.sel.r,sheet.sel.c)],style=activeCell&&activeCell.s||{};const undoBtn=document.querySelector('#sheetTools [data-sact="undo"]'),redoBtn=document.querySelector('#sheetTools [data-sact="redo"]');if(undoBtn)undoBtn.disabled=!sheet.history.length;if(redoBtn)redoBtn.disabled=!sheet.future.length;const g=sheetNormRange(),merged=!!sheetMergeAt(sheet.sel.r,sheet.sel.c)||(sheet.merges||[]).some(m=>!(m.r2<g.r1||m.r1>g.r2||m.c2<g.c1||m.c1>g.c2));document.querySelectorAll('#sheetTools [data-sact]').forEach(b=>{const a=b.dataset.sact;let pressed=false;if(a==='bold'){pressed=!!style.b;b.classList.toggle('active',pressed)}else if(a==='italic'){pressed=!!style.i;b.classList.toggle('active',pressed)}else if(a==='align-left')b.classList.toggle('active',style.align==='left');else if(a==='align-center')b.classList.toggle('active',style.align==='center');else if(a==='align-right')b.classList.toggle('active',style.align==='right');else if(a==='wrap'){pressed=!!style.wrap;b.classList.toggle('active',pressed)}else if(a==='merge'){pressed=merged;b.classList.toggle('active',merged);b.title=merged?'Pisahkan sel gabungan':'Gabung & tengahkan sel';b.setAttribute('aria-label',merged?'Pisahkan sel gabungan':'Gabung dan tengahkan sel')}if(['bold','italic','wrap','merge'].includes(a))b.setAttribute('aria-pressed',String(pressed))});const tc=document.getElementById('sheetTextColor'),fc=document.getElementById('sheetFillColor');if(tc){tc.value=style.color||'#3a3019';tc.closest('.sheet-color').style.setProperty('--swatch',tc.value)}if(fc){fc.value=style.bg||'#fbf1d8';fc.closest('.sheet-color').style.setProperty('--swatch',fc.value)}const fontSel=document.getElementById('sheetFont');if(fontSel){const f=style.f||'sans';fontSel.value=[...fontSel.options].some(o=>o.value===f)?f:'sans'}const sizeSel=document.getElementById('sheetFontSize');if(sizeSel){const v=String(style.fs||9);sizeSel.value=[...sizeSel.options].some(o=>o.value===v)?v:'9'}}
+function sheetFocusActive(){const td=sheetCellNode(sheet.active.r,sheet.active.c);if(!td)return;document.querySelectorAll('#sheetGrid .sheet-cell[tabindex="0"]').forEach(el=>el.tabIndex=-1);td.tabIndex=0;td.focus({preventScroll:true});try{td.scrollIntoView({block:'nearest',inline:'nearest'})}catch{}}
+function sheetSyncFormula(force){const f=document.getElementById('sheetFormula');if(f&&(force||document.activeElement!==f)){f.value=sheetRaw(sheet.active.r,sheet.active.c);sheetFormulaCaret=null}sheetUpdateToolbarState()}
+function sheetUpdateSelectionUI(){const g=sheetNormRange();document.querySelectorAll('#sheetGrid .sheet-cell').forEach(td=>{const r=+td.dataset.r,c=+td.dataset.c,sel=r>=g.r1&&r<=g.r2&&c>=g.c1&&c<=g.c2,active=sheet.active.r===r&&sheet.active.c===c;td.classList.toggle('sel',sel);td.classList.toggle('active',active);td.setAttribute('aria-selected',sel?'true':'false');td.tabIndex=active?0:-1});const ref=document.getElementById('sheetCellRef'),info=document.getElementById('sheetSelection');const single=sheet.sel.r===sheet.anchor.r&&sheet.sel.c===sheet.anchor.c;const label=single?sheetKey(sheet.sel.r,sheet.sel.c):`${sheetKey(g.r1,g.c1)}:${sheetKey(g.r2,g.c2)}`;if(ref)ref.textContent=label;if(info)info.textContent=single?label:`${label} · ${(g.r2-g.r1+1)*(g.c2-g.c1+1)} sel`;sheetSyncFormula(false);sheetUpdateToolbarState();sheetPositionFillHandle()}
+function sheetUpdateToolbarState(){const activeCell=sheet.cells[sheetKey(sheet.active.r,sheet.active.c)],style=activeCell&&activeCell.s||{};const undoBtn=document.querySelector('#sheetTools [data-sact="undo"]'),redoBtn=document.querySelector('#sheetTools [data-sact="redo"]');if(undoBtn)undoBtn.disabled=!sheet.history.length;if(redoBtn)redoBtn.disabled=!sheet.future.length;const g=sheetNormRange(),merged=!!sheetMergeAt(sheet.active.r,sheet.active.c)||(sheet.merges||[]).some(m=>!(m.r2<g.r1||m.r1>g.r2||m.c2<g.c1||m.c1>g.c2));document.querySelectorAll('#sheetTools [data-sact]').forEach(b=>{const a=b.dataset.sact;let pressed=false;if(a==='bold'){pressed=!!style.b;b.classList.toggle('active',pressed)}else if(a==='italic'){pressed=!!style.i;b.classList.toggle('active',pressed)}else if(a==='align-left')b.classList.toggle('active',style.align==='left');else if(a==='align-center')b.classList.toggle('active',style.align==='center');else if(a==='align-right')b.classList.toggle('active',style.align==='right');else if(a==='wrap'){pressed=!!style.wrap;b.classList.toggle('active',pressed)}else if(a==='merge'){pressed=merged;b.classList.toggle('active',merged);b.title=merged?'Pisahkan sel gabungan':'Gabung & tengahkan sel';b.setAttribute('aria-label',merged?'Pisahkan sel gabungan':'Gabung dan tengahkan sel')}if(['bold','italic','wrap','merge'].includes(a))b.setAttribute('aria-pressed',String(pressed))});const tc=document.getElementById('sheetTextColor'),fc=document.getElementById('sheetFillColor');if(tc){tc.value=style.color||'#3a3019';tc.closest('.sheet-color').style.setProperty('--swatch',tc.value)}if(fc){fc.value=style.bg||'#fbf1d8';fc.closest('.sheet-color').style.setProperty('--swatch',fc.value)}const fontSel=document.getElementById('sheetFont');if(fontSel){const f=style.f||'sans';fontSel.value=[...fontSel.options].some(o=>o.value===f)?f:'sans'}const sizeSel=document.getElementById('sheetFontSize');if(sizeSel){const v=String(style.fs||9);sizeSel.value=[...sizeSel.options].some(o=>o.value===v)?v:'9'}}
 function sheetMergeAt(r,c){return (sheet.merges||[]).find(m=>r>=m.r1&&r<=m.r2&&c>=m.c1&&c<=m.c2)||null}
-function sheetSelect(r,c,extend){r=Math.max(0,Math.min(sheet.rows-1,r));c=Math.max(0,Math.min(sheet.cols-1,c));const m=sheetMergeAt(r,c);if(m&&!extend){r=m.r1;c=m.c1}if(!extend)sheet.anchor={r,c};sheet.sel={r,c};sheetUpdateSelectionUI()}
-function sheetMove(dr,dc,extend){sheetSelect(sheet.sel.r+dr,sheet.sel.c+dc,extend)}
+function sheetSelect(r,c,extend){r=Math.max(0,Math.min(sheet.rows-1,r));c=Math.max(0,Math.min(sheet.cols-1,c));const m=sheetMergeAt(r,c);if(m&&!extend){r=m.r1;c=m.c1}if(!extend)sheet.anchor={r,c};sheet.sel={r,c};if(!extend)sheet.active={r,c};sheetUpdateSelectionUI()}
+function sheetMove(dr,dc,extend){const base=extend?sheet.sel:sheet.active;sheetSelect(base.r+dr,base.c+dc,extend)}
 function sheetRefresh(){sheetMarkDirty();renderSheetGrid();sheetUpdateMeta()}
 function sheetUpdateMeta(){const meta=document.getElementById('sheetMeta');if(meta)meta.textContent=`${sheet.cols} kolom × ${sheet.rows} baris`}
 function sheetSetValue(r,c,value,history=true){const key=sheetKey(r,c),existing=sheet.cells[key],old=existing?String(existing.v??''):'';if(old===value)return false;if(history)sheetPushHistory();const cell=existing||{v:'',s:{}};cell.v=value;if(value===''&&(!cell.s||!Object.keys(cell.s).length))delete sheet.cells[key];else sheet.cells[key]=cell;sheetRefresh();return true}
 function sheetBeginEdit(r,c,initial){if(sheet.editing)sheetCommitEdit();const td=sheetCellNode(r,c);if(!td)return;const cell=sheet.cells[sheetKey(r,c)];sheet.editing={r,c};sheet.editOriginal=cell?String(cell.v??''):'';td.classList.add('editing');td.setAttribute('contenteditable','true');td.textContent=initial!==undefined?initial:sheet.editOriginal;td.focus({preventScroll:true});try{const range=document.createRange();range.selectNodeContents(td);range.collapse(false);const s=window.getSelection();s.removeAllRanges();s.addRange(range)}catch{}sheetSyncFormula(true);sheetPositionFillHandle()}
 function sheetCommitEdit(move,restoreFocus=true){if(!sheet.editing)return;const {r,c}=sheet.editing,td=sheetCellNode(r,c);const value=td?td.innerText.replace(/\u00a0/g,' ').replace(/\n$/,''):'';const original=sheet.editOriginal;sheet.editing=null;sheet.editOriginal='';if(td){td.removeAttribute('contenteditable');td.classList.remove('editing')}if(value!==original)sheetSetValue(r,c,value,true);else{sheetRefresh()}if(move==='down')sheetMove(1,0,false);else if(move==='up')sheetMove(-1,0,false);else if(move==='right')sheetMove(0,1,false);else if(move==='left')sheetMove(0,-1,false);if(restoreFocus)sheetFocusActive()}
 function sheetCancelEdit(){if(!sheet.editing)return;sheet.editing=null;sheet.editOriginal='';sheetRefresh();sheetFocusActive()}
-function sheetApplyFormula(){if(sheet.editing)sheetCommitEdit();const f=document.getElementById('sheetFormula');if(!f)return;sheetSetValue(sheet.sel.r,sheet.sel.c,f.value,true);toggleSheetFormulaMenu(false);sheetFocusActive()}
+function sheetApplyFormula(){if(sheet.editing)sheetCommitEdit();const f=document.getElementById('sheetFormula');if(!f)return;sheetSetValue(sheet.active.r,sheet.active.c,f.value,true);toggleSheetFormulaMenu(false);sheetFocusActive()}
 function sheetApplyRangeStyle(mutator){const g=sheetNormRange();sheetPushHistory();for(let r=g.r1;r<=g.r2;r++)for(let c=g.c1;c<=g.c2;c++){const key=sheetKey(r,c);let cell=sheet.cells[key];if(!cell){cell={v:'',s:{}}}cell.s=cell.s||{};mutator(cell.s,{r,c,r1:g.r1,r2:g.r2,c1:g.c1,c2:g.c2});if((cell.v===''||cell.v==null)&&!Object.keys(cell.s).length)delete sheet.cells[key];else sheet.cells[key]=cell}sheetRefresh()}
 function sheetToggleStyle(prop){if(sheet.editing)sheetCommitEdit();const style=sheet.cells[sheetKey(sheet.sel.r,sheet.sel.c)]&&sheet.cells[sheetKey(sheet.sel.r,sheet.sel.c)].s||{};const next=!style[prop];sheetApplyRangeStyle(s=>{if(next)s[prop]=1;else delete s[prop]})}
 function sheetToggleStyleShortcut(prop){const editing=sheet.editing?{r:sheet.editing.r,c:sheet.editing.c}:null;if(editing)sheetCommitEdit(null,false);sheetToggleStyle(prop);if(editing){sheetSelect(editing.r,editing.c,false);sheetBeginEdit(editing.r,editing.c)}}
 function sheetAlign(mode){if(sheet.editing)sheetCommitEdit();sheetApplyRangeStyle(s=>{if(mode==='left')delete s.align;else s.align=mode})}
 function sheetClearRange(){if(sheet.editing)sheetCommitEdit();const g=sheetNormRange();sheetPushHistory();for(let r=g.r1;r<=g.r2;r++)for(let c=g.c1;c<=g.c2;c++)delete sheet.cells[sheetKey(r,c)];sheetRefresh();sheetFocusActive()}
 function sheetShiftRefs(raw,kind,index,delta){if(!raw.startsWith('='))return raw;return raw.replace(/(?<![A-Za-z0-9_])(\$?)([A-Za-z]{1,3})(\$?)(\d+)(?![A-Za-z0-9_])/g,(full,dcol,col,drow,row)=>{if(kind==='row'){const rn=+row;if(delta<0&&rn===index)return '#REF!';return dcol+col+drow+(rn>=index?rn+delta:rn)}const cn=sheetColIndex(col)+1;if(delta<0&&cn===index)return '#REF!';return dcol+sheetColName(cn>=index?cn+delta-1:cn-1)+drow+row})}
-function sheetInsertRow(){if(sheet.editing)sheetCommitEdit();if(sheet.rows>=SHEET_MAX_ROWS){showToast(`Batas ${SHEET_MAX_ROWS} baris tercapai.`);return}sheetPushHistory();const at=sheet.sel.r+1,next={};for(const [key,cell] of Object.entries(sheet.cells)){const p=sheetParseKey(key);if(!p)continue;const nr=p.r>=at?p.r+1:p.r,copy=JSON.parse(JSON.stringify(cell));if(typeof copy.v==='string')copy.v=sheetShiftRefs(copy.v,'row',at+1,1);next[sheetKey(nr,p.c)]=copy}sheet.cells=next;if(sheet.rows<SHEET_MAX_ROWS)sheet.rows++;for(const name of Object.keys(sheet.vars))sheet.vars[name]=sheetShiftRefs(String(sheet.vars[name]),'row',at+1,1);sheet.sel={r:Math.min(at,sheet.rows-1),c:sheet.sel.c};sheet.anchor={...sheet.sel};sheetShiftMerges('row',at,1);sheetShiftSizes('row',at,1);sheetRefresh();sheetFocusActive()}
-function sheetInsertCol(){if(sheet.editing)sheetCommitEdit();if(sheet.cols>=SHEET_MAX_COLS){showToast(`Batas ${SHEET_MAX_COLS} kolom tercapai.`);return}sheetPushHistory();const at=sheet.sel.c+1,next={};for(const [key,cell] of Object.entries(sheet.cells)){const p=sheetParseKey(key);if(!p)continue;const nc=p.c>=at?p.c+1:p.c,copy=JSON.parse(JSON.stringify(cell));if(typeof copy.v==='string')copy.v=sheetShiftRefs(copy.v,'col',at+1,1);next[sheetKey(p.r,nc)]=copy}sheet.cells=next;if(sheet.cols<SHEET_MAX_COLS)sheet.cols++;for(const name of Object.keys(sheet.vars))sheet.vars[name]=sheetShiftRefs(String(sheet.vars[name]),'col',at+1,1);sheet.sel={r:sheet.sel.r,c:Math.min(at,sheet.cols-1)};sheet.anchor={...sheet.sel};sheetShiftMerges('col',at,1);sheetShiftSizes('col',at,1);sheetRefresh();sheetFocusActive()}
-function sheetDeleteRow(){if(sheet.editing)sheetCommitEdit();if(sheet.rows<=1)return;sheetPushHistory();const at=sheet.sel.r,next={};for(const [key,cell] of Object.entries(sheet.cells)){const p=sheetParseKey(key);if(!p||p.r===at)continue;const nr=p.r>at?p.r-1:p.r,copy=JSON.parse(JSON.stringify(cell));if(typeof copy.v==='string')copy.v=sheetShiftRefs(copy.v,'row',at+1,-1);next[sheetKey(nr,p.c)]=copy}sheet.cells=next;sheet.rows--;for(const name of Object.keys(sheet.vars))sheet.vars[name]=sheetShiftRefs(String(sheet.vars[name]),'row',at+1,-1);sheet.sel={r:Math.min(at,sheet.rows-1),c:sheet.sel.c};sheet.anchor={...sheet.sel};sheetShiftMerges('row',at,-1);sheetShiftSizes('row',at,-1);sheetRefresh();sheetFocusActive()}
-function sheetDeleteCol(){if(sheet.editing)sheetCommitEdit();if(sheet.cols<=1)return;sheetPushHistory();const at=sheet.sel.c,next={};for(const [key,cell] of Object.entries(sheet.cells)){const p=sheetParseKey(key);if(!p||p.c===at)continue;const nc=p.c>at?p.c-1:p.c,copy=JSON.parse(JSON.stringify(cell));if(typeof copy.v==='string')copy.v=sheetShiftRefs(copy.v,'col',at+1,-1);next[sheetKey(p.r,nc)]=copy}sheet.cells=next;sheet.cols--;for(const name of Object.keys(sheet.vars))sheet.vars[name]=sheetShiftRefs(String(sheet.vars[name]),'col',at+1,-1);sheet.sel={r:sheet.sel.r,c:Math.min(at,sheet.cols-1)};sheet.anchor={...sheet.sel};sheetShiftMerges('col',at,-1);sheetShiftSizes('col',at,-1);sheetRefresh();sheetFocusActive()}
+function sheetInsertRow(){if(sheet.editing)sheetCommitEdit();if(sheet.rows>=SHEET_MAX_ROWS){showToast(`Batas ${SHEET_MAX_ROWS} baris tercapai.`);return}sheetPushHistory();const at=sheet.active.r+1,next={};for(const [key,cell] of Object.entries(sheet.cells)){const p=sheetParseKey(key);if(!p)continue;const nr=p.r>=at?p.r+1:p.r,copy=JSON.parse(JSON.stringify(cell));if(typeof copy.v==='string')copy.v=sheetShiftRefs(copy.v,'row',at+1,1);next[sheetKey(nr,p.c)]=copy}sheet.cells=next;if(sheet.rows<SHEET_MAX_ROWS)sheet.rows++;for(const name of Object.keys(sheet.vars))sheet.vars[name]=sheetShiftRefs(String(sheet.vars[name]),'row',at+1,1);sheet.sel={r:Math.min(at,sheet.rows-1),c:sheet.active.c};sheet.active={...sheet.sel};sheet.anchor={...sheet.sel};sheetShiftMerges('row',at,1);sheetShiftSizes('row',at,1);sheetShiftMarks('row',at,1);sheetRefresh();sheetFocusActive()}
+function sheetInsertCol(){if(sheet.editing)sheetCommitEdit();if(sheet.cols>=SHEET_MAX_COLS){showToast(`Batas ${SHEET_MAX_COLS} kolom tercapai.`);return}sheetPushHistory();const at=sheet.active.c+1,next={};for(const [key,cell] of Object.entries(sheet.cells)){const p=sheetParseKey(key);if(!p)continue;const nc=p.c>=at?p.c+1:p.c,copy=JSON.parse(JSON.stringify(cell));if(typeof copy.v==='string')copy.v=sheetShiftRefs(copy.v,'col',at+1,1);next[sheetKey(p.r,nc)]=copy}sheet.cells=next;if(sheet.cols<SHEET_MAX_COLS)sheet.cols++;for(const name of Object.keys(sheet.vars))sheet.vars[name]=sheetShiftRefs(String(sheet.vars[name]),'col',at+1,1);sheet.sel={r:sheet.active.r,c:Math.min(at,sheet.cols-1)};sheet.active={...sheet.sel};sheet.anchor={...sheet.sel};sheetShiftMerges('col',at,1);sheetShiftSizes('col',at,1);sheetShiftMarks('col',at,1);sheetRefresh();sheetFocusActive()}
+function sheetDeleteRow(){if(sheet.editing)sheetCommitEdit();if(sheet.rows<=1)return;sheetPushHistory();const at=sheet.active.r,next={};for(const [key,cell] of Object.entries(sheet.cells)){const p=sheetParseKey(key);if(!p||p.r===at)continue;const nr=p.r>at?p.r-1:p.r,copy=JSON.parse(JSON.stringify(cell));if(typeof copy.v==='string')copy.v=sheetShiftRefs(copy.v,'row',at+1,-1);next[sheetKey(nr,p.c)]=copy}sheet.cells=next;sheet.rows--;for(const name of Object.keys(sheet.vars))sheet.vars[name]=sheetShiftRefs(String(sheet.vars[name]),'row',at+1,-1);sheet.sel={r:Math.min(at,sheet.rows-1),c:sheet.active.c};sheet.active={...sheet.sel};sheet.anchor={...sheet.sel};sheetShiftMerges('row',at,-1);sheetShiftSizes('row',at,-1);sheetShiftMarks('row',at,-1);sheetRefresh();sheetFocusActive()}
+function sheetDeleteCol(){if(sheet.editing)sheetCommitEdit();if(sheet.cols<=1)return;sheetPushHistory();const at=sheet.active.c,next={};for(const [key,cell] of Object.entries(sheet.cells)){const p=sheetParseKey(key);if(!p||p.c===at)continue;const nc=p.c>at?p.c-1:p.c,copy=JSON.parse(JSON.stringify(cell));if(typeof copy.v==='string')copy.v=sheetShiftRefs(copy.v,'col',at+1,-1);next[sheetKey(p.r,nc)]=copy}sheet.cells=next;sheet.cols--;for(const name of Object.keys(sheet.vars))sheet.vars[name]=sheetShiftRefs(String(sheet.vars[name]),'col',at+1,-1);sheet.sel={r:sheet.active.r,c:Math.min(at,sheet.cols-1)};sheet.active={...sheet.sel};sheet.anchor={...sheet.sel};sheetShiftMerges('col',at,-1);sheetShiftSizes('col',at,-1);sheetShiftMarks('col',at,-1);sheetRefresh();sheetFocusActive()}
 function sheetRangeTSV(){const g=sheetNormRange(),rows=[];for(let r=g.r1;r<=g.r2;r++){const cols=[];for(let c=g.c1;c<=g.c2;c++)cols.push(sheetDisplay(r,c).text.replace(/\t/g,' ').replace(/\n/g,' '));rows.push(cols.join('\t'))}return rows.join('\n')}
-function sheetPasteTSV(text){if(!text)return;sheetPushHistory();const lines=String(text).replace(/\r/g,'').split('\n');if(lines.length&&lines[lines.length-1]==='')lines.pop();const start=sheet.sel;const needRows=start.r+lines.length,needCols=start.c+Math.max(...lines.map(line=>line.split('\t').length));if(needRows>sheet.rows)sheet.rows=Math.min(SHEET_MAX_ROWS,needRows);if(needCols>sheet.cols)sheet.cols=Math.min(SHEET_MAX_COLS,needCols);lines.forEach((line,ri)=>line.split('\t').forEach((value,ci)=>{const r=start.r+ri,c=start.c+ci;if(r>=sheet.rows||c>=sheet.cols)return;const key=sheetKey(r,c);if(value===''){if(sheet.cells[key]&&(!sheet.cells[key].s||!Object.keys(sheet.cells[key].s).length))delete sheet.cells[key];else if(sheet.cells[key])sheet.cells[key].v=''}else{const cell=sheet.cells[key]||(sheet.cells[key]={v:'',s:{}});cell.v=value}}));sheetRefresh();sheetFocusActive()}
+function sheetPasteTSV(text){if(!text)return;sheetPushHistory();const lines=String(text).replace(/\r/g,'').split('\n');if(lines.length&&lines[lines.length-1]==='')lines.pop();const start=sheet.active;const needRows=start.r+lines.length,needCols=start.c+Math.max(...lines.map(line=>line.split('\t').length));if(needRows>sheet.rows)sheet.rows=Math.min(SHEET_MAX_ROWS,needRows);if(needCols>sheet.cols)sheet.cols=Math.min(SHEET_MAX_COLS,needCols);lines.forEach((line,ri)=>line.split('\t').forEach((value,ci)=>{const r=start.r+ri,c=start.c+ci;if(r>=sheet.rows||c>=sheet.cols)return;const key=sheetKey(r,c);if(value===''){if(sheet.cells[key]&&(!sheet.cells[key].s||!Object.keys(sheet.cells[key].s).length))delete sheet.cells[key];else if(sheet.cells[key])sheet.cells[key].v=''}else{const cell=sheet.cells[key]||(sheet.cells[key]={v:'',s:{}});cell.v=value}}));sheetRefresh();sheetFocusActive()}
 function sheetShowVarError(msg){const el=document.getElementById('sheetVarError');if(!el)return;el.textContent=msg||'';el.classList.toggle('show',!!msg)}
 function renderSheetVars(){const list=document.getElementById('sheetVarList');if(!list)return;const entries=Object.entries(sheet.vars);if(!entries.length){list.innerHTML='<p class="sheet-var-empty">Belum ada variabel. Tambahkan nama dan nilai di atas, lalu pakai di rumus.</p>';return}list.innerHTML=entries.map(([name,value])=>`<div class="sheet-var-row" data-var="${escapeHTML(name)}"><code>${escapeHTML(name)}</code><input class="sheet-var-value" type="text" value="${escapeHTML(value)}" data-varname="${escapeHTML(name)}" aria-label="Nilai variabel ${escapeHTML(name)}" autocomplete="off" spellcheck="false"><button type="button" data-vardel="${escapeHTML(name)}" aria-label="Hapus variabel ${escapeHTML(name)}">×</button></div>`).join('')}
 function sheetAddVar(){const nameEl=document.getElementById('sheetVarName'),valueEl=document.getElementById('sheetVarValue');if(!nameEl||!valueEl)return;const name=nameEl.value.trim(),value=valueEl.value.trim();if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)){sheetShowVarError('Nama variabel harus diawali huruf atau garis bawah, tanpa spasi.');nameEl.focus();return}if(/^[A-Za-z]{1,3}\d+$/.test(name)||['TRUE','FALSE'].includes(name.toUpperCase())){sheetShowVarError('Nama itu mirip sel atau nilai bawaan. Gunakan nama lain, misalnya harga_satuan.');nameEl.focus();return}const existing=Object.keys(sheet.vars).find(k=>k.toLowerCase()===name.toLowerCase());if(existing&&existing!==name){sheetShowVarError('Nama variabel sudah dipakai. Pilih nama lain.');nameEl.focus();return}sheetPushHistory();if(existing)delete sheet.vars[existing];sheet.vars[name]=value===''?'0':value;nameEl.value='';valueEl.value='';sheetShowVarError('');renderSheetVars();sheetRefresh();nameEl.focus()}
 function sheetUpdateVar(name,value){const key=Object.keys(sheet.vars).find(k=>k===name);if(!key)return;if(String(sheet.vars[key])===value)return;sheetPushHistory();sheet.vars[key]=value;sheetRefresh()}
 function sheetDeleteVar(name){if(!(name in sheet.vars))return;sheetPushHistory();delete sheet.vars[name];renderSheetVars();sheetRefresh()}
+
+
+/* --- Pemutus halaman, area ekspor, dan penanda visual --- */
+function sheetSyncBreakList(){
+  const list=document.getElementById('sheetBreakList');if(!list)return;
+  const rows=[...new Set((sheet.pageBreaks&&sheet.pageBreaks.rows||[]).map(Number).filter(v=>Number.isFinite(v)&&v>0&&v<sheet.rows))].sort((a,b)=>a-b);
+  const cols=[...new Set((sheet.pageBreaks&&sheet.pageBreaks.cols||[]).map(Number).filter(v=>Number.isFinite(v)&&v>0&&v<sheet.cols))].sort((a,b)=>a-b);
+  const areas=(sheet.printAreas||[]).filter(a=>a.r2>=a.r1&&a.c2>=a.c1);
+  const rowHtml=rows.length?rows.map(r=>`<div class="sheet-mark-row"><button type="button" class="sheet-mark-select" data-mark-row="${r}"><span>Sebelum baris ${r+1}</span><small>${sheetKey(r,sheet.active.c)}</small></button><button type="button" class="sheet-mark-del" data-mark-row-del="${r}" aria-label="Hapus pemutus sebelum baris ${r+1}">×</button></div>`).join(''):'<p class="sheet-mark-empty">Belum ada pemutus baris.</p>';
+  const colHtml=cols.length?cols.map(c=>`<div class="sheet-mark-row"><button type="button" class="sheet-mark-select" data-mark-col="${c}"><span>Sebelum kolom ${sheetColName(c)}</span><small>${sheetKey(sheet.active.r,c)}</small></button><button type="button" class="sheet-mark-del" data-mark-col-del="${c}" aria-label="Hapus pemutus sebelum kolom ${sheetColName(c)}">×</button></div>`).join(''):'<p class="sheet-mark-empty">Belum ada pemutus kolom.</p>';
+  const areaHtml=areas.length?areas.map((a,i)=>`<div class="sheet-mark-row"><button type="button" class="sheet-mark-select" data-mark-area="${escapeHTML(a.id)}"><span>${escapeHTML(a.label||`Tabel ${i+1}`)}</span><small>${sheetKey(a.r1,a.c1)}:${sheetKey(a.r2,a.c2)}</small></button><button type="button" class="sheet-mark-del" data-mark-area-del="${escapeHTML(a.id)}" aria-label="Hapus ${escapeHTML(a.label||`Tabel ${i+1}`)}">×</button></div>`).join(''):'<p class="sheet-mark-empty">Belum ada tabel yang ditandai. Pilih rentang sel lalu tekan “Tandai tabel terpilih”.</p>';
+  list.innerHTML=`<section class="sheet-mark-group"><h4>Pemutus halaman</h4>${rowHtml}${colHtml}</section><section class="sheet-mark-group"><h4>Tabel untuk diekspor</h4>${areaHtml}</section>`;
+  sheetUpdateScopeOptions();
+}
+function sheetUpdateScopeOptions(){
+  const select=document.getElementById('sheetScope');if(!select)return;
+  const count=(sheet.printAreas||[]).length;
+  const areasOpt=select.querySelector('option[value="areas"]');
+  if(areasOpt)areasOpt.textContent=count?`Tabel terpilih (${count})`:'Tabel terpilih (belum ada)';
+  const hint=document.getElementById('sheetScopeHint');
+  if(hint){
+    const scope=select.value;
+    hint.textContent=scope==='areas'
+      ?(count?`Mengekspor ${count} tabel yang ditandai di Pemutus Halaman.`:'Belum ada tabel ditandai. Buka Pemutus Halaman lalu tandai tabel yang ingin diekspor.')
+      :scope==='active'?'Mengekspor bagian di sekitar sel aktif, dibatasi pemutus halaman.':'Mengekspor seluruh tabel yang memiliki isi.';
+  }
+}
+function sheetSyncTableColorField(){
+  const sel=document.getElementById('sheetTableColor'),field=document.getElementById('sheetTableColorCustomField');
+  if(field)field.hidden=!sel||sel.value!=='custom';
+}
+function sheetMarkRowTop(r){
+  const tr=document.querySelector(`#sheetGrid tr[data-rowtr="${r}"]`);
+  return tr?tr.offsetTop:null;
+}
+function sheetMarkRowBottom(r){
+  const tr=document.querySelector(`#sheetGrid tr[data-rowtr="${r}"]`);
+  return tr?tr.offsetTop+tr.offsetHeight:null;
+}
+function sheetMarkColLeft(c){
+  const th=document.querySelector(`#sheetGrid .sheet-colhead[data-col="${c}"]`);
+  return th?th.offsetLeft:null;
+}
+function sheetMarkColRight(c){
+  const th=document.querySelector(`#sheetGrid .sheet-colhead[data-col="${c}"]`);
+  return th?th.offsetLeft+th.offsetWidth:null;
+}
+function renderSheetMarks(){
+  const host=document.getElementById('sheetGrid');if(!host)return;
+  const old=host.querySelector('.sheet-mark-layer');if(old)old.remove();
+  const rows=[...new Set((sheet.pageBreaks&&sheet.pageBreaks.rows||[]).map(Number).filter(v=>Number.isFinite(v)&&v>0&&v<sheet.rows))];
+  const cols=[...new Set((sheet.pageBreaks&&sheet.pageBreaks.cols||[]).map(Number).filter(v=>Number.isFinite(v)&&v>0&&v<sheet.cols))];
+  const areas=(sheet.printAreas||[]).filter(a=>a.r2>=a.r1&&a.c2>=a.c1);
+  if(!rows.length&&!cols.length&&!areas.length)return;
+  const table=host.querySelector('.sheet-table');if(!table)return;
+  const layer=document.createElement('div');layer.className='sheet-mark-layer';layer.setAttribute('aria-hidden','true');
+  const width=table.offsetWidth,height=table.offsetHeight;
+  for(const r of rows){const top=sheetMarkRowTop(r);if(top==null)continue;const line=document.createElement('span');line.className='sheet-mark-line sheet-mark-line-row';line.style.top=top+'px';line.style.left='44px';line.style.width=Math.max(0,width-44)+'px';layer.appendChild(line)}
+  for(const c of cols){const left=sheetMarkColLeft(c);if(left==null)continue;const line=document.createElement('span');line.className='sheet-mark-line sheet-mark-line-col';line.style.left=left+'px';line.style.top='0px';line.style.height=height+'px';layer.appendChild(line)}
+  areas.forEach((a,i)=>{
+    const top=sheetMarkRowTop(a.r1),bottom=sheetMarkRowBottom(a.r2),left=sheetMarkColLeft(a.c1),right=sheetMarkColRight(a.c2);
+    if(top==null||bottom==null||left==null||right==null)return;
+    const box=document.createElement('span');box.className='sheet-mark-area';
+    if(top<18)box.classList.add('sheet-mark-area-top');
+    box.style.top=top+'px';box.style.left=left+'px';box.style.width=Math.max(0,right-left)+'px';box.style.height=Math.max(0,bottom-top)+'px';
+    const label=document.createElement('b');label.textContent=a.label||`Tabel ${i+1}`;box.appendChild(label);layer.appendChild(box);
+  });
+  host.appendChild(layer);
+}
+function sheetToggleBreak(kind){
+  if(sheet.editing)sheetCommitEdit();
+  const pos=kind==='row'?sheet.active.r:sheet.active.c;
+  if(pos<=0){showToast(kind==='row'?'Letakkan kursor di baris 2 atau lebih untuk menambah pemutus.':'Letakkan kursor di kolom B atau lebih untuk menambah pemutus.');return}
+  const breakKey=kind==='row'?'rows':'cols';
+  const list=sheet.pageBreaks[breakKey]||(sheet.pageBreaks[breakKey]=[]);
+  sheetPushHistory();
+  const index=list.indexOf(pos);
+  if(index>=0){list.splice(index,1);showToast(`Pemutus ${kind==='row'?'baris':'kolom'} dihapus.`)}
+  else{list.push(pos);list.sort((a,b)=>a-b);showToast(`Halaman baru dimulai ${kind==='row'?`sebelum baris ${pos+1}`:`sebelum kolom ${sheetColName(pos)}`}.`)}
+  sheetRefresh();sheetSyncBreakList();sheetFocusActive();
+}
+function sheetAddPrintArea(){
+  if(sheet.editing)sheetCommitEdit();
+  const g=sheetNormRange();
+  if(!sheetRangeHasContent(g)){showToast('Area yang dipilih masih kosong. Pilih tabel yang berisi data.');return}
+  const dup=(sheet.printAreas||[]).find(a=>a.r1===g.r1&&a.c1===g.c1&&a.r2===g.r2&&a.c2===g.c2);
+  if(dup){showToast(`Area ${dup.label} sudah ditandai.`);return}
+  sheetPushHistory();
+  const label=`Tabel ${(sheet.printAreas||[]).length+1}`;
+  sheet.printAreas=sheet.printAreas||[];
+  sheet.printAreas.push({id:'area-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),label,...g});
+  sheetRefresh();sheetSyncBreakList();
+  showToast(`${label} ditandai untuk ekspor.`);
+}
+function sheetRemoveBreak(kind,pos){
+  const breakKey=kind==='row'?'rows':'cols';
+  const list=sheet.pageBreaks[breakKey]||[];
+  const index=list.indexOf(pos);if(index<0)return;
+  sheetPushHistory();list.splice(index,1);sheetRefresh();sheetSyncBreakList();sheetFocusActive();
+}
+function sheetRemovePrintArea(id){
+  if(!(sheet.printAreas||[]).some(a=>a.id===id))return;
+  sheetPushHistory();sheet.printAreas=sheet.printAreas.filter(a=>a.id!==id);sheetRefresh();sheetSyncBreakList();
+}
+function sheetClearPrintMarks(){
+  const has=(sheet.pageBreaks.rows||[]).length||(sheet.pageBreaks.cols||[]).length||(sheet.printAreas||[]).length;
+  if(!has){showToast('Belum ada pemutus atau area ekspor yang ditandai.');return}
+  sheetPushHistory();sheet.pageBreaks={rows:[],cols:[]};sheet.printAreas=[];
+  sheetRefresh();sheetSyncBreakList();showToast('Semua pemutus halaman dan area ekspor dihapus.');
+}
+function sheetSelectMarkRow(r){sheetSelect(r,sheet.active.c,false);sheetFocusActive()}
+function sheetSelectMarkCol(c){sheetSelect(sheet.active.r,c,false);sheetFocusActive()}
+function sheetSelectPrintArea(a){
+  sheet.anchor={r:a.r1,c:a.c1};sheet.sel={r:a.r2,c:a.c2};sheet.active={r:a.r1,c:a.c1};
+  sheetUpdateSelectionUI();sheetFocusActive();
+}
+function sheetShiftMarks(kind,index,delta){
+  const key=kind==='row'?'rows':'cols';
+  sheet.pageBreaks=sheet.pageBreaks||{rows:[],cols:[]};
+  const list=sheet.pageBreaks[key]||[];
+  sheet.pageBreaks[key]=list.map(v=>delta>0?(v>=index?v+1:v):(v>index?v-1:v)).filter(v=>Number.isFinite(v)&&v>0&&v<(kind==='row'?sheet.rows:sheet.cols));
+  sheet.printAreas=(sheet.printAreas||[]).map(a=>{
+    const x={...a};
+    if(kind==='row'){
+      if(delta>0){if(x.r1>=index)x.r1++;if(x.r2>=index)x.r2++}
+      else{if(x.r1>index)x.r1--;if(x.r2>=index)x.r2--;if(x.r2<x.r1)return null}
+    }else{
+      if(delta>0){if(x.c1>=index)x.c1++;if(x.c2>=index)x.c2++}
+      else{if(x.c1>index)x.c1--;if(x.c2>=index)x.c2--;if(x.c2<x.c1)return null}
+    }
+    return x;
+  }).filter(Boolean);
+  if(sheet.initialized)sheetSyncBreakList();
+}
 
 /* --- Ekspor PDF Sheet --- */
 function sheetPdfColor(hex,fallback){const m=/^#?([0-9a-f]{6})$/i.exec(String(hex||''));if(!m)return rgb(fallback[0],fallback[1],fallback[2]);const n=parseInt(m[1],16);return rgb((n>>16&255)/255,(n>>8&255)/255,(n&255)/255)}
@@ -2507,148 +2641,256 @@ function sheetPdfFont(style,fonts){if(style&&style.b&&style.i)return fonts.bi;if
 function sheetPdfTruncate(text,font,size,maxWidth){if(font.widthOfTextAtSize(text,size)<=maxWidth)return text;let lo=0,hi=text.length;while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(font.widthOfTextAtSize(text.slice(0,mid)+'...',size)<=maxWidth)lo=mid;else hi=mid-1}return text.slice(0,lo)+'...'}
 function sheetPdfWrap(text,font,size,maxWidth){const lines=[];for(const para of String(text).split(/\n/)){const words=para.split(/\s+/).filter(Boolean);if(!words.length){lines.push('');continue}let line='';for(const word of words){const test=line?line+' '+word:word;if(font.widthOfTextAtSize(test,size)<=maxWidth||!line)line=test;else{lines.push(sheetPdfTruncate(line,font,size,maxWidth));line=word}}lines.push(sheetPdfTruncate(line,font,size,maxWidth))}return lines.length?lines:['']}
 function sheetUsedBounds(){let maxR=-1,maxC=-1;for(const [key,cell] of Object.entries(sheet.cells)){const p=sheetParseKey(key);if(!p)continue;const has=(cell.v!==''&&cell.v!=null)||(cell.s&&Object.keys(cell.s).length);if(!has)continue;maxR=Math.max(maxR,p.r);maxC=Math.max(maxC,p.c)}for(const m of (sheet.merges||[])){maxR=Math.max(maxR,m.r2);maxC=Math.max(maxC,m.c2)}return {rows:maxR+1,cols:maxC+1}}
+function sheetPdfLuma(color){
+  const f=v=>{v=Math.max(0,Math.min(1,Number(v)||0));return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};
+  return .2126*f(color.red)+.7152*f(color.green)+.0722*f(color.blue);
+}
+function sheetPdfMix(a,b,t){t=Math.max(0,Math.min(1,t));return rgb(a.red+(b.red-a.red)*t,a.green+(b.green-a.green)*t,a.blue+(b.blue-a.blue)*t)}
+function sheetPdfContrast(a,b){const l1=sheetPdfLuma(a),l2=sheetPdfLuma(b),hi=Math.max(l1,l2),lo=Math.min(l1,l2);return (hi+.05)/(lo+.05)}
+function sheetPdfPalette(o){
+  if((o.tableColor||'auto')==='auto')return {
+    auto:true,
+    base:null,
+    header:sheetPdfColor('#f6f0e2',[.96,.94,.89]),
+    rowhead:sheetPdfColor('#faf6ec',[.98,.96,.92]),
+    grid:sheetPdfColor('#e7e0d0',[.91,.88,.82]),
+    line:rgb(.85,.79,.67),
+    ink:rgb(.23,.19,.1),
+    muted:rgb(.55,.5,.4),
+    pageInk:rgb(.23,.19,.1),
+    pageMuted:rgb(.55,.5,.4),
+    headerInk:rgb(.52,.46,.34),
+    error:rgb(.77,.38,.43)
+  };
+  const mode=o.tableColor;
+  const base=mode==='black'?rgb(0,0,0):mode==='white'?rgb(1,1,1):mode==='cream'?sheetPdfColor('#fffdf8',[1,.99,.97]):sheetPdfColor(o.tableColorCustom||'#ffffff',[1,1,1]);
+  const dark=sheetPdfLuma(base)<.45;
+  const ink=dark?rgb(.97,.96,.93):rgb(.08,.07,.05);
+  return {
+    auto:false,
+    base,
+    header:sheetPdfMix(base,dark?rgb(1,1,1):rgb(0,0,0),dark?.10:.07),
+    rowhead:sheetPdfMix(base,dark?rgb(1,1,1):rgb(0,0,0),dark?.05:.035),
+    grid:sheetPdfMix(base,dark?rgb(1,1,1):rgb(0,0,0),.22),
+    line:sheetPdfMix(base,dark?rgb(1,1,1):rgb(0,0,0),.38),
+    ink,
+    muted:dark?rgb(.72,.7,.66):rgb(.42,.38,.32),
+    pageInk:rgb(.23,.19,.1),
+    pageMuted:rgb(.55,.5,.4),
+    headerInk:dark?rgb(.82,.81,.78):rgb(.36,.32,.26),
+    error:dark?rgb(1,.64,.7):rgb(.77,.38,.43)
+  };
+}
+function sheetRangeHasContent(a){
+  for(const [key,cell] of Object.entries(sheet.cells)){
+    const p=sheetParseKey(key);if(!p||p.r<a.r1||p.r>a.r2||p.c<a.c1||p.c>a.c2)continue;
+    if((cell.v!==''&&cell.v!=null)||(cell.s&&Object.keys(cell.s).length))return true;
+  }
+  return (sheet.merges||[]).some(m=>m.r2>=a.r1&&m.r1<=a.r2&&m.c2>=a.c1&&m.c1<=a.c2);
+}
+function sheetSectionAt(breaks,pos,min,max){
+  const list=[...new Set((breaks||[]).map(Number).filter(v=>Number.isFinite(v)&&v>min&&v<=max))].sort((a,b)=>a-b);
+  let start=min;
+  for(const br of list){if(br<=pos)start=br;else return {start,end:br-1}}
+  return {start,end:max};
+}
+function sheetExportSections(scope){
+  const b=sheetUsedBounds();
+  if(!b.rows||!b.cols)throw Error('Sheet masih kosong. Isi minimal satu sel sebelum mengekspor PDF.');
+  const clamp=(a)=>({r1:Math.max(0,Math.min(a.r1,sheet.rows-1)),c1:Math.max(0,Math.min(a.c1,sheet.cols-1)),r2:Math.max(0,Math.min(a.r2,sheet.rows-1)),c2:Math.max(0,Math.min(a.c2,sheet.cols-1)),name:a.name||a.label||''});
+  if(scope==='areas'){
+    const areas=(sheet.printAreas||[]).map((a,i)=>clamp({...a,name:a.label||`Tabel ${i+1}`})).filter(a=>a.r2>=a.r1&&a.c2>=a.c1);
+    if(!areas.length)throw Error('Belum ada tabel yang ditandai. Buka Pemutus Halaman lalu pilih “Tandai tabel terpilih”.');
+    if(!areas.some(sheetRangeHasContent))throw Error('Tabel yang ditandai belum berisi data. Tandai area yang memiliki isi.');
+    return areas;
+  }
+  if(scope==='active'){
+    const rs=sheetSectionAt(sheet.pageBreaks&&sheet.pageBreaks.rows,sheet.active.r,0,b.rows-1);
+    const cs=sheetSectionAt(sheet.pageBreaks&&sheet.pageBreaks.cols,sheet.active.c,0,b.cols-1);
+    const sec={r1:rs.start,r2:Math.min(rs.end,b.rows-1),c1:cs.start,c2:Math.min(cs.end,b.cols-1),name:'Bagian aktif'};
+    if(sec.r2<sec.r1||sec.c2<sec.c1||!sheetRangeHasContent(sec))throw Error('Bagian aktif belum berisi data. Letakkan kursor di bagian tabel yang ingin diekspor.');
+    return [sec];
+  }
+  return [{r1:0,r2:b.rows-1,c1:0,c2:b.cols-1,name:''}];
+}
+function sheetColumnBands(sec){
+  const breaks=[...new Set((sheet.pageBreaks&&sheet.pageBreaks.cols||[]).map(Number).filter(v=>Number.isFinite(v)&&v>sec.c1&&v<=sec.c2))].sort((a,b)=>a-b);
+  const bands=[];let start=sec.c1;
+  for(const br of breaks){if(br>start){bands.push({c1:start,c2:br-1});start=br}}
+  if(start<=sec.c2)bands.push({c1:start,c2:sec.c2});
+  return bands.length?bands:[{c1:sec.c1,c2:sec.c2}];
+}
 async function exportSheetToPdf(report,options){
   const o={...SHEET_PDF_DEFAULTS,...(options||{})};
   const bounds=sheetUsedBounds();
   if(!bounds.rows||!bounds.cols)throw Error('Sheet masih kosong. Isi minimal satu sel sebelum mengekspor PDF.');
+  const sections=sheetExportSections(o.scope);
   sheet._cache=new Map();sheet._varCache=new Map();sheet._display=new Map();
   const doc=await PDFDocument.create();
-  const rows=bounds.rows,cols=bounds.cols;
   const fams=new Set(['sans']);
-  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const st=sheet.cells[sheetKey(r,c)]&&sheet.cells[sheetKey(r,c)].s;if(st&&st.f)fams.add(st.f)}
+  for(let r=0;r<bounds.rows;r++)for(let c=0;c<bounds.cols;c++){const st=sheet.cells[sheetKey(r,c)]&&sheet.cells[sheetKey(r,c)].s;if(st&&st.f)fams.add(st.f)}
   const getFont=await sheetEmbedFonts(doc,[...fams]);
+  const palette=sheetPdfPalette(o);
   const margin={narrow:20,normal:32,wide:48}[o.margins]??32;
   const rowHead=o.rowNumbers?24:0,colHeadH=o.header?20:0,titleH=o.title?30:0,footerH=o.pageNumbers?14:8;
   const paper=SHEET_PAPERS[o.paper]||SHEET_PAPERS.a4;
-  const merges=(sheet.merges||[]).map(m=>({r1:Math.max(0,Math.min(m.r1,rows-1)),c1:Math.max(0,Math.min(m.c1,cols-1)),r2:Math.min(m.r2,rows-1),c2:Math.min(m.c2,cols-1)})).filter(m=>m.r2>=m.r1&&m.c2>=m.c1&&(m.r2>m.r1||m.c2>m.c1));
-  const covered=new Set();
-  for(const m of merges)for(let r=m.r1;r<=m.r2;r++)for(let c=m.c1;c<=m.c2;c++)if(r!==m.r1||c!==m.c1)covered.add(r+':'+c);
-  const mergeFor=(r,c)=>merges.find(m=>r>=m.r1&&r<=m.r2&&c>=m.c1&&c<=m.c2)||null;
+  const lineFactor=1.28;
   const sizeOf=st=>Math.max(4,(st&&st.fs?st.fs:9)*o.fontScale);
   const prepCell=(r,c)=>{
     const cell=sheet.cells[sheetKey(r,c)],style=cell&&cell.s||{},view=sheetDisplay(r,c),font=getFont(style),size=sizeOf(style),raw=String(view.text);
     const safe=style.f&&String(style.f).startsWith('custom:')&&sheetCustomFonts.some(f=>f.id===style.f)?stripInvisible(raw):sanitizeWinAnsi(raw);
     return {raw,safe,type:view.type,error:view.error,style,font,size};
   };
-  let widths=[];
-  for(let c=0;c<cols;c++){
-    const stored=Number(sheet.colW&&sheet.colW[c]);
-    let w=Number.isFinite(stored)&&stored>0?Math.max(24,Math.round(stored*.75)):44;
-    for(let r=0;r<rows;r++){
-      if(covered.has(r+':'+c))continue;
-      const cell=prepCell(r,c);
-      if(!cell.safe)continue;
-      const capWidth=cell.style.wrap?180:190;
-      w=Math.max(w,Math.min(capWidth,cell.font.widthOfTextAtSize(cell.safe,cell.size)+20));
+  const sectionData=[];
+  for(const sec of sections){
+    const merges=(sheet.merges||[]).map(m=>({r1:Math.max(m.r1,sec.r1),c1:Math.max(m.c1,sec.c1),r2:Math.min(m.r2,sec.r2),c2:Math.min(m.c2,sec.c2)})).filter(m=>m.r2>=m.r1&&m.c2>=m.c1&&(m.r2>m.r1||m.c2>m.c1));
+    const mergeFor=(r,c)=>merges.find(m=>r>=m.r1&&r<=m.r2&&c>=m.c1&&c<=m.c2)||null;
+    const bandData=[];
+    for(const band of sheetColumnBands(sec)){
+      let widths=[];
+      for(let c=band.c1;c<=band.c2;c++){
+        const stored=Number(sheet.colW&&sheet.colW[c]);
+        let w=Number.isFinite(stored)&&stored>0?Math.max(24,Math.round(stored*.75)):44;
+        for(let r=sec.r1;r<=sec.r2;r++){
+          const m=mergeFor(r,c);if(m&&(m.r1!==r||m.c1!==c))continue;
+          const cell=prepCell(r,c);if(!cell.safe)continue;
+          const capWidth=cell.style.wrap?180:190;
+          w=Math.max(w,Math.min(capWidth,cell.font.widthOfTextAtSize(cell.safe,cell.size)+20));
+        }
+        widths.push(w);
+      }
+      bandData.push({band,widths,totalW:widths.reduce((a,b)=>a+b,0)});
     }
-    widths.push(w);
+    sectionData.push({sec,merges,mergeFor,bandData});
   }
-  let totalW=widths.reduce((a,b)=>a+b,0);
   const portraitUsableW=paper.w-margin*2-rowHead;
-  const landscape=o.orientation==='landscape'||(o.orientation==='auto'&&totalW+rowHead>portraitUsableW*.94);
+  const rawMax=Math.max(...sectionData.flatMap(sd=>sd.bandData.map(bd=>bd.totalW+rowHead)),0);
+  const landscape=o.orientation==='landscape'||(o.orientation==='auto'&&rawMax>portraitUsableW*.94);
   const pageW=landscape?paper.h:paper.w,pageH=landscape?paper.w:paper.h;
   const usableW=pageW-margin*2-rowHead;
-  if(totalW>usableW){widths=widths.map(w=>Math.max(24,Math.floor(w*usableW/totalW)));totalW=widths.reduce((a,b)=>a+b,0)}
-  else if(o.layout==='fit'&&totalW<usableW){const extra=(usableW-totalW)/cols,cap=Math.max(220,usableW*.45);widths=widths.map(w=>Math.min(cap,w+extra));totalW=widths.reduce((a,b)=>a+b,0)}
-  const layout=new Map();
-  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-    if(covered.has(r+':'+c))continue;
-    const cell=prepCell(r,c),m=mergeFor(r,c);
-    const spanW=m?widths.slice(m.c1,m.c2+1).reduce((a,b)=>a+b,0):widths[c];
-    const availW=Math.max(12,spanW-10);
-    const lines=cell.safe?(cell.style.wrap?sheetPdfWrap(cell.safe,cell.font,cell.size,availW):[sheetPdfTruncate(cell.safe,cell.font,cell.size,availW)]):[];
-    layout.set(r+':'+c,{...cell,lines,availW,spanW});
-  }
-  const lineFactor=1.28;
-  const rowHeights=[];
-  for(let r=0;r<rows;r++){const stored=Number(sheet.rowH&&sheet.rowH[r]);rowHeights.push(Number.isFinite(stored)&&stored>0?Math.max(18,Math.round(stored*.75)):Math.max(20,9*o.fontScale*1.5+7))}
-  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-    const cell=layout.get(r+':'+c);if(!cell||!cell.lines.length)continue;
-    const m=mergeFor(r,c);if(m&&m.r2>m.r1)continue;
-    rowHeights[r]=Math.max(rowHeights[r],cell.lines.length*cell.size*lineFactor+7);
-  }
-  for(const m of merges){
-    if(m.r2<=m.r1)continue;
-    const cell=layout.get(m.r1+':'+m.c1);if(!cell||!cell.lines.length)continue;
-    const need=cell.lines.length*cell.size*lineFactor+7;
-    const sum=rowHeights.slice(m.r1,m.r2+1).reduce((a,b)=>a+b,0);
-    if(sum<need)rowHeights[m.r2]+=need-sum;
-  }
   const tableTop=pageH-margin-titleH,rowsTop=tableTop-colHeadH,avail=rowsTop-(margin+footerH);
-  const groupEnd=new Map();
-  for(const m of merges)if(m.r2>m.r1)groupEnd.set(m.r1,Math.max(groupEnd.get(m.r1)||m.r1,m.r2));
-  const pages=[];let current=[],used=0;
-  for(let r=0;r<rows;r++){
-    const end=groupEnd.get(r);
-    if(end!==undefined&&end>r){
-      let groupH=0;for(let rr=r;rr<=end;rr++)groupH+=rowHeights[rr];
-      if(groupH<=avail){
-        if(current.length&&used+groupH>avail){pages.push(current);current=[];used=0}
-        for(let rr=r;rr<=end;rr++){const h=Math.min(rowHeights[rr],avail-2);current.push({r:rr,h});used+=h}
-        r=end;continue;
+  const plans=[];
+
+  for(const sd of sectionData){
+    const {sec,merges,mergeFor}=sd;
+    for(const bd of sd.bandData){
+      let widths=bd.widths.slice(),totalW=bd.totalW;
+      if(totalW>usableW){widths=widths.map(w=>Math.max(24,Math.floor(w*usableW/totalW)));totalW=widths.reduce((a,b)=>a+b,0)}
+      else if(o.layout==='fit'&&totalW<usableW){const extra=(usableW-totalW)/widths.length,cap=Math.max(220,usableW*.45);widths=widths.map(w=>Math.min(cap,w+extra));totalW=widths.reduce((a,b)=>a+b,0)}
+      const covered=new Set();
+      for(const m of merges)for(let r=m.r1;r<=m.r2;r++)for(let c=m.c1;c<=m.c2;c++)if(r!==m.r1||c!==m.c1)covered.add(r+':'+c);
+      const layout=new Map();
+      for(let r=sec.r1;r<=sec.r2;r++)for(let c=bd.band.c1;c<=bd.band.c2;c++){
+        if(covered.has(r+':'+c))continue;
+        const cell=prepCell(r,c),m=mergeFor(r,c);
+        const spanW=m?widths.slice(m.c1-bd.band.c1,Math.min(m.c2,bd.band.c2)-bd.band.c1+1).reduce((a,b)=>a+b,0):widths[c-bd.band.c1];
+        const availW=Math.max(12,spanW-10);
+        const lines=cell.safe?(cell.style.wrap?sheetPdfWrap(cell.safe,cell.font,cell.size,availW):[sheetPdfTruncate(cell.safe,cell.font,cell.size,availW)]):[];
+        layout.set(r+':'+c,{...cell,lines,availW,spanW});
       }
+      const rowHeights=[];
+      for(let r=sec.r1;r<=sec.r2;r++){const stored=Number(sheet.rowH&&sheet.rowH[r]);rowHeights[r]=Number.isFinite(stored)&&stored>0?Math.max(18,Math.round(stored*.75)):Math.max(20,9*o.fontScale*1.5+7)}
+      for(let r=sec.r1;r<=sec.r2;r++)for(let c=bd.band.c1;c<=bd.band.c2;c++){
+        const cell=layout.get(r+':'+c);if(!cell||!cell.lines.length)continue;
+        const m=mergeFor(r,c);if(m&&m.r2>m.r1)continue;
+        rowHeights[r]=Math.max(rowHeights[r],cell.lines.length*cell.size*lineFactor+7);
+      }
+      for(const m of merges){
+        if(m.r2<=m.r1)continue;
+        const cell=layout.get(m.r1+':'+m.c1);if(!cell||!cell.lines.length)continue;
+        const need=cell.lines.length*cell.size*lineFactor+7;
+        let sum=0;for(let r=m.r1;r<=m.r2;r++)sum+=rowHeights[r]||0;
+        if(sum<need)rowHeights[m.r2]+=need-sum;
+      }
+      const breaks=new Set((sheet.pageBreaks&&sheet.pageBreaks.rows||[]).map(Number).filter(v=>Number.isFinite(v)&&v>sec.r1&&v<=sec.r2));
+      let rows=[],used=0,rowPage=[];
+      const flush=()=>{if(rowPage.length){plans.push({sec,band:bd.band,widths,totalW,layout,merges,mergeFor,rows:rowPage});rowPage=[];used=0}};
+      for(let r=sec.r1;r<=sec.r2;r++){
+        if(breaks.has(r))flush();
+        const h=Math.min(rowHeights[r]||24,Math.max(18,avail-2));
+        if(rowPage.length&&used+h>avail)flush();
+        rowPage.push({r,h});used+=h;
+      }
+      flush();
     }
-    const h=Math.min(rowHeights[r],avail-2);
-    if(current.length&&used+h>avail){pages.push(current);current=[];used=0}
-    current.push({r,h});used+=h;
   }
-  if(current.length)pages.push(current);
-  const gridColor=sheetPdfColor('#e7e0d0',[.91,.88,.82]),ink=rgb(.23,.19,.1),muted=rgb(.55,.5,.4),lineColor=rgb(.85,.79,.67);
-  const borderAll=o.border==='all',borderRows=o.border==='all'||o.border==='horizontal';
-  for(let pi=0;pi<pages.length;pi++){
+  if(!plans.length)throw Error('Tidak ada halaman yang bisa dibuat dari cakupan yang dipilih.');
+
+  for(let pi=0;pi<plans.length;pi++){
+    const plan=plans[pi];
+    const {sec,band,widths,totalW,layout,merges,mergeFor,rows}=plan;
     const page=doc.addPage([pageW,pageH]);
     if(o.title){
-      page.drawText(sheetPdfTruncate(sanitizeWinAnsi(sheetNameValue()),getFont({b:1}),13,pageW-margin*2-110),{x:margin,y:pageH-margin-10,size:13,font:getFont({b:1}),color:ink});
-      page.drawText('Paperly PDF Sheet',{x:pageW-margin-92,y:pageH-margin-9,size:7.5,font:getFont({}),color:muted});
+      const label=sec.name?`${sheetNameValue()} — ${sec.name}`:sheetNameValue();
+      page.drawText(sheetPdfTruncate(sanitizeWinAnsi(label),getFont({b:1}),13,pageW-margin*2-110),{x:margin,y:pageH-margin-10,size:13,font:getFont({b:1}),color:palette.pageInk});
+      page.drawText('Paperly PDF Sheet',{x:pageW-margin-92,y:pageH-margin-9,size:7.5,font:getFont({}),color:palette.pageMuted});
     }
     const bandW=totalW+rowHead,borderVisible=o.border!=='none';
     if(o.header){
-      if(borderVisible)page.drawRectangle({x:margin,y:tableTop-1,width:bandW,height:1,color:lineColor});
-      page.drawRectangle({x:margin,y:rowsTop,width:bandW,height:colHeadH,color:sheetPdfColor('#f6f0e2',[.96,.94,.89])});
+      if(borderVisible)page.drawRectangle({x:margin,y:tableTop-1,width:bandW,height:1,color:palette.line});
+      page.drawRectangle({x:margin,y:rowsTop,width:bandW,height:colHeadH,color:palette.header});
       if(rowHead){
-        page.drawRectangle({x:margin,y:rowsTop,width:rowHead,height:colHeadH,color:sheetPdfColor('#f0e8d5',[.94,.91,.84])});
-        page.drawText('#',{x:margin+rowHead/2-2.5,y:rowsTop+6,size:8,font:getFont({b:1}),color:rgb(.52,.46,.34)});
+        page.drawRectangle({x:margin,y:rowsTop,width:rowHead,height:colHeadH,color:palette.rowhead});
+        page.drawText('#',{x:margin+rowHead/2-2.5,y:rowsTop+6,size:8,font:getFont({b:1}),color:palette.headerInk});
       }
       let hx=margin+rowHead;
-      for(let c=0;c<cols;c++){
-        page.drawText(sheetColName(c),{x:hx+widths[c]/2-3.5,y:rowsTop+6,size:8,font:getFont({b:1}),color:rgb(.52,.46,.34)});
-        if(borderAll)page.drawLine({start:{x:hx,y:rowsTop},end:{x:hx,y:rowsTop+colHeadH},thickness:.4,color:gridColor});
-        hx+=widths[c];
+      for(let c=band.c1;c<=band.c2;c++){
+        const w=widths[c-band.c1];
+        page.drawText(sheetColName(c),{x:hx+w/2-3.5,y:rowsTop+6,size:8,font:getFont({b:1}),color:palette.headerInk});
+        if(o.border==='all')page.drawLine({start:{x:hx,y:rowsTop},end:{x:hx,y:rowsTop+colHeadH},thickness:.4,color:palette.grid});
+        hx+=w;
       }
-      if(borderVisible)page.drawLine({start:{x:margin,y:rowsTop},end:{x:margin+bandW,y:rowsTop},thickness:.6,color:lineColor});
+      if(borderVisible)page.drawLine({start:{x:margin,y:rowsTop},end:{x:margin+bandW,y:rowsTop},thickness:.6,color:palette.line});
+    }
+    const firstRow=rows[0].r,lastRow=rows[rows.length-1].r;
+    const bodyH=rows.reduce((a,item)=>a+item.h,0);
+    if(!palette.auto)page.drawRectangle({x:margin,y:rowsTop-bodyH,width:bandW,height:bodyH,color:palette.base});
+    const coveredPage=new Set();
+    for(const m of merges){
+      if(m.r2<firstRow||m.r1>lastRow||m.c2<band.c1||m.c1>band.c2)continue;
+      for(let r=Math.max(m.r1,firstRow);r<=Math.min(m.r2,lastRow);r++)
+        for(let c=Math.max(m.c1,band.c1);c<=Math.min(m.c2,band.c2);c++)
+          if(r!==m.r1||c!==m.c1)coveredPage.add(r+':'+c);
     }
     let y=rowsTop;
-    for(const item of pages[pi]){
+    for(const item of rows){
       const r=item.r,h=item.h;
       y-=h;
       if(rowHead){
-        page.drawRectangle({x:margin,y,width:rowHead,height:h,color:sheetPdfColor('#faf6ec',[.98,.96,.92]),borderColor:borderAll?gridColor:undefined,borderWidth:borderAll?.5:0});
-        page.drawText(String(r+1),{x:margin+rowHead/2-String(r+1).length*2.4,y:y+h/2-3,size:7.5,font:getFont({}),color:rgb(.58,.52,.4)});
+        page.drawRectangle({x:margin,y,width:rowHead,height:h,color:palette.rowhead,borderColor:o.border==='all'?palette.grid:undefined,borderWidth:o.border==='all'?.5:0});
+        page.drawText(String(r+1),{x:margin+rowHead/2-String(r+1).length*2.4,y:y+h/2-3,size:7.5,font:getFont({}),color:palette.muted});
       }
       let x=margin+rowHead;
-      for(let c=0;c<cols;c++){
-        const w=widths[c];
-        if(covered.has(r+':'+c)){x+=w;continue}
-        const cell=layout.get(r+':'+c),style=cell.style,m=mergeFor(r,c);
-        const spanW=m?widths.slice(m.c1,m.c2+1).reduce((a,b)=>a+b,0):w;
-        const spanH=m?rowHeights.slice(m.r1,m.r2+1).reduce((a,b)=>a+b,0):h;
+      for(let c=band.c1;c<=band.c2;c++){
+        const w=widths[c-band.c1];
+        if(coveredPage.has(r+':'+c)){x+=w;continue}
+        const cell=layout.get(r+':'+c);
+        if(!cell){x+=w;continue}
+        const style=cell.style,m=mergeFor(r,c);
+        let spanW=w,spanH=h;
+        if(m&&m.r1===r&&m.c1===c){
+          spanW=widths.slice(m.c1-band.c1,Math.min(m.c2,band.c2)-band.c1+1).reduce((a,b)=>a+b,0);
+          spanH=rows.filter(it=>it.r>=r&&it.r<=Math.min(m.r2,lastRow)).reduce((a,it)=>a+it.h,0)||h;
+        }
         const boxY=y+h-spanH;
         if(style.bg)page.drawRectangle({x,y:boxY,width:spanW,height:spanH,color:sheetPdfColor(style.bg,[1,1,1])});
         if(cell.lines.length){
           const lines=cell.lines,lineH=cell.size*lineFactor,textH=lines.length*lineH;
           const align=style.align||(cell.type==='number'?'right':'left');
           const startY=boxY+(spanH-textH)/2+cell.size*.78;
+          let color=cell.error?palette.error:sheetPdfColor(style.color||'#3a3019',[.23,.19,.1]);
+          if(!palette.auto&&sheetPdfContrast(color,palette.base)<3.1)color=cell.error?palette.error:palette.ink;
           for(let li=0;li<lines.length;li++){
             const line=lines[li];if(!line)continue;
             const lw=cell.font.widthOfTextAtSize(line,cell.size);
             const tx=align==='right'?x+spanW-5-lw:align==='center'?x+(spanW-lw)/2:x+5;
-            page.drawText(line,{x:tx,y:startY-li*lineH,size:cell.size,font:cell.font,color:sheetPdfColor(cell.error?'#c4616d':style.color||'#3a3019',[.23,.19,.1])});
+            page.drawText(line,{x:tx,y:startY-li*lineH,size:cell.size,font:cell.font,color});
           }
         }
-        if(borderAll)page.drawRectangle({x,y:boxY,width:spanW,height:spanH,borderColor:gridColor,borderWidth:.4});
+        if(o.border==='all')page.drawRectangle({x,y:boxY,width:spanW,height:spanH,borderColor:palette.grid,borderWidth:.4});
         const b=style.bd;
         if(b){
-          const bc=sheetPdfColor('#8d7c51',[.55,.49,.32]);
+          const bc=palette.auto?sheetPdfColor('#8d7c51',[.55,.49,.32]):palette.line;
           if(b.t)page.drawLine({start:{x,y:boxY+spanH},end:{x:x+spanW,y:boxY+spanH},thickness:1,color:bc});
           if(b.b)page.drawLine({start:{x,y:boxY},end:{x:x+spanW,y:boxY},thickness:1,color:bc});
           if(b.l)page.drawLine({start:{x,y:boxY},end:{x,y:boxY+spanH},thickness:1,color:bc});
@@ -2656,14 +2898,14 @@ async function exportSheetToPdf(report,options){
         }
         x+=w;
       }
-      const last=pages[pi][pages[pi].length-1];
-      if(borderRows&&last&&r!==last.r)page.drawLine({start:{x:margin,y},end:{x:margin+bandW,y},thickness:.4,color:gridColor});
+      const last=rows[rows.length-1];
+      if((o.border==='all'||o.border==='horizontal')&&last&&r!==last.r)page.drawLine({start:{x:margin,y},end:{x:margin+bandW,y},thickness:.4,color:palette.grid});
     }
     if(o.border==='outer'||o.border==='horizontal'){
-      page.drawRectangle({x:margin,y,width:bandW,height:Math.max(1,tableTop-y),borderColor:lineColor,borderWidth:.8});
+      page.drawRectangle({x:margin,y,width:bandW,height:Math.max(1,tableTop-y),borderColor:palette.line,borderWidth:.8});
     }
-    if(o.pageNumbers){const label=`Halaman ${pi+1} dari ${pages.length}`,footerFont=getFont({}),fw=footerFont.widthOfTextAtSize(label,7.5);const fx=o.pageNumPos==='left'?margin:o.pageNumPos==='right'?pageW-margin-fw:(pageW-fw)/2;page.drawText(label,{x:fx,y:16,size:7.5,font:footerFont,color:muted})}
-    if(report)report((pi+1)/pages.length);
+    if(o.pageNumbers){const label=`Halaman ${pi+1} dari ${plans.length}`,footerFont=getFont({}),fw=footerFont.widthOfTextAtSize(label,7.5);const fx=o.pageNumPos==='left'?margin:o.pageNumPos==='right'?pageW-margin-fw:(pageW-fw)/2;page.drawText(label,{x:fx,y:16,size:7.5,font:footerFont,color:palette.pageMuted})}
+    if(report)report((pi+1)/plans.length);
   }
   doc.setTitle(sheetNameValue());doc.setCreator('Paperly');doc.setProducer('Paperly');
   return doc.save({useObjectStreams:true});
@@ -2685,7 +2927,7 @@ async function loadSheetFont(file){
 }
 function sheetApplyFont(value){if(sheet.editing)sheetCommitEdit();sheetApplyRangeStyle(s=>{if(value==='sans')delete s.f;else s.f=value})}
 function sheetApplyFontSize(value){const n=Number(value);if(!n)return;if(sheet.editing)sheetCommitEdit();sheetApplyRangeStyle(s=>{if(n===9)delete s.fs;else s.fs=n})}
-function sheetToggleWrap(){if(sheet.editing)sheetCommitEdit();const cell=sheet.cells[sheetKey(sheet.sel.r,sheet.sel.c)],on=!!(cell&&cell.s&&cell.s.wrap);sheetApplyRangeStyle(s=>{if(on)delete s.wrap;else s.wrap=1})}
+function sheetToggleWrap(){if(sheet.editing)sheetCommitEdit();const cell=sheet.cells[sheetKey(sheet.active.r,sheet.active.c)],on=!!(cell&&cell.s&&cell.s.wrap);sheetApplyRangeStyle(s=>{if(on)delete s.wrap;else s.wrap=1})}
 function sheetShiftMerges(kind,index,delta){const out=[];for(const m of (sheet.merges||[])){const a={...m};if(kind==='row'){if(delta>0){if(a.r1>=index)a.r1++;if(a.r2>=index)a.r2++}else{if(a.r1>index)a.r1--;if(a.r2>=index)a.r2--;if(a.r2<a.r1)continue}}else{if(delta>0){if(a.c1>=index)a.c1++;if(a.c2>=index)a.c2++}else{if(a.c1>index)a.c1--;if(a.c2>=index)a.c2--;if(a.c2<a.c1)continue}}out.push(a)}sheet.merges=out}
 function sheetShiftSizes(kind,index,delta){const source=(kind==='row'?sheet.rowH:sheet.colW)||{},out={};for(const [key,value] of Object.entries(source)){const i=Number(key);if(!Number.isFinite(i))continue;let next=i;if(delta>0){if(i>=index)next=i+1}else{if(i===index)continue;if(i>index)next=i-1}out[next]=value}if(kind==='row')sheet.rowH=out;else sheet.colW=out}
 function sheetMergeSelection(){
@@ -2693,7 +2935,7 @@ function sheetMergeSelection(){
   const g=sheetNormRange(),merges=sheet.merges||[];
   const containsSelection=merges.find(m=>!(m.r2<g.r1||m.r1>g.r2||m.c2<g.c1||m.c1>g.c2));
   const exact=merges.find(m=>m.r1===g.r1&&m.c1===g.c1&&m.r2===g.r2&&m.c2===g.c2);
-  const activeMerge=sheetMergeAt(sheet.sel.r,sheet.sel.c);
+  const activeMerge=sheetMergeAt(sheet.active.r,sheet.active.c);
   const target=exact||containsSelection||activeMerge;
   if(target){
     sheetPushHistory();
@@ -2703,7 +2945,7 @@ function sheetMergeSelection(){
       if(target.prevAlign)cell.s.align=target.prevAlign;else delete cell.s.align;
       if(!Object.keys(cell.s).length&&(!cell.v||cell.v===''))delete sheet.cells[sheetKey(target.r1,target.c1)];
     }
-    sheet.sel={r:target.r1,c:target.c1};sheet.anchor={...sheet.sel};
+    sheet.sel={r:target.r1,c:target.c1};sheet.active={...sheet.sel};sheet.anchor={...sheet.sel};
     sheetRefresh();sheetFocusActive();showToast('Sel gabungan dipisah.');return
   }
   if(g.r1===g.r2&&g.c1===g.c2){showToast('Pilih minimal dua sel untuk digabung.');return}
@@ -2715,7 +2957,7 @@ function sheetMergeSelection(){
   const prevAlign=cell.s.align;
   cell.s.align='center';
   sheet.merges=[...merges,{r1:g.r1,c1:g.c1,r2:g.r2,c2:g.c2,prevAlign}];
-  sheet.sel={r:g.r1,c:g.c1};sheet.anchor={...sheet.sel};
+  sheet.sel={r:g.r1,c:g.c1};sheet.active={...sheet.sel};sheet.anchor={...sheet.sel};
   sheetRefresh();sheetFocusActive();showToast('Sel digabung dan teks ditengahkan.');
 }
 function sheetClearFillPreview(){document.querySelectorAll('#sheetGrid .sheet-cell.fill-into').forEach(td=>td.classList.remove('fill-into'))}
@@ -2726,8 +2968,8 @@ function renderSheetFormulaMenu(){const host=document.getElementById('sheetFormu
 function toggleSheetFormulaMenu(open,focusFirst=true){const menu=document.getElementById('sheetFormulaMenu'),btn=document.getElementById('sheetFormulaHelp');if(!menu)return;menu.classList.toggle('open',!!open);menu.setAttribute('aria-hidden',String(!open));if(btn)btn.setAttribute('aria-expanded',String(!!open));if(open&&focusFirst){const first=menu.querySelector('[data-fn]');if(first)setTimeout(()=>first.focus(),40)}}
 function insertSheetFormula(fn){const f=document.getElementById('sheetFormula');if(!f)return;const raw=f.value,isFormula=raw.startsWith('='),sel=isFormula?sheetFormulaCaret:null;let prefix=sel?raw.slice(0,sel.start):'',suffix=sel?raw.slice(sel.end):'';if(!prefix.startsWith('='))prefix='='+prefix;prefix=prefix.replace(/([A-Za-z_][A-Za-z_]*)$/,'');const addParen=!suffix.startsWith('('),insert=fn+(addParen?'(':'');f.value=prefix+insert+suffix;sheetFormulaInserting=true;try{f.focus()}finally{sheetFormulaInserting=false}const pos=addParen?(prefix+insert).length:(prefix+fn).length+1;sheetFormulaPrev=f.value;sheetFormulaCaret={start:pos,end:pos};try{f.setSelectionRange(pos,pos)}catch{}}
 async function sheetEmbedFonts(doc,fams){const std=new Set(),custom=new Set();for(const f of fams){if(f&&String(f).startsWith('custom:'))custom.add(f);else std.add(SHEET_STD_FONTS[f]?f:'sans')}if(custom.size)doc.registerFontkit(await ensureFontkit());const cache=new Map();for(const fam of std){const set=SHEET_STD_FONTS[fam];for(const k of ['r','b','i','bi'])cache.set(fam+k,await doc.embedFont(set[k]))}for(const fam of custom){const rec=sheetCustomFonts.find(x=>x.id===fam);if(!rec)continue;try{const font=await doc.embedFont(rec.bytes,{subset:true});for(const k of ['r','b','i','bi'])cache.set(fam+k,font)}catch(e){console.warn('Font kustom gagal disematkan:',rec.label,e)}}return style=>{const f=style&&style.f,fam=f&&String(f).startsWith('custom:')?f:(SHEET_STD_FONTS[f]?f:'sans'),k=style&&style.b?(style.i?'bi':'b'):(style&&style.i?'i':'r');return cache.get(fam+k)||cache.get('sansr')}}
-function sheetPdfReadOptions(){const val=(id,fb)=>{const el=document.getElementById(id);return el?el.value:fb};const checked=(id,fb)=>{const el=document.getElementById(id);return el?el.checked:fb};return {paper:val('sheetPaper','a4'),orientation:val('sheetOrient','auto'),layout:val('sheetLayout','fit'),border:val('sheetBorderStyle','all'),fontScale:Number(val('sheetFontScale','1'))||1,margins:val('sheetMargin','normal'),title:checked('sheetShowTitle',true),header:checked('sheetShowHeader',true),rowNumbers:checked('sheetShowRowNums',true),pageNumbers:checked('sheetShowPageNum',true),pageNumPos:val('sheetPageNumPos','center')}}
-function sheetPdfFillOptions(o){const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=String(v)};set('sheetPaper',o.paper);set('sheetOrient',o.orientation);set('sheetLayout',o.layout);set('sheetBorderStyle',o.border);set('sheetFontScale',o.fontScale);set('sheetMargin',o.margins);set('sheetPageNumPos',o.pageNumPos||'center');const chk=(id,v)=>{const el=document.getElementById(id);if(el)el.checked=!!v};chk('sheetShowTitle',o.title);chk('sheetShowHeader',o.header);chk('sheetShowRowNums',o.rowNumbers);chk('sheetShowPageNum',o.pageNumbers)}
+function sheetPdfReadOptions(){const val=(id,fb)=>{const el=document.getElementById(id);return el?el.value:fb};const checked=(id,fb)=>{const el=document.getElementById(id);return el?el.checked:fb};return {paper:val('sheetPaper','a4'),orientation:val('sheetOrient','auto'),layout:val('sheetLayout','fit'),border:val('sheetBorderStyle','all'),fontScale:Number(val('sheetFontScale','1'))||1,margins:val('sheetMargin','normal'),title:checked('sheetShowTitle',true),header:checked('sheetShowHeader',true),rowNumbers:checked('sheetShowRowNums',true),pageNumbers:checked('sheetShowPageNum',true),pageNumPos:val('sheetPageNumPos','center'),scope:val('sheetScope','all'),tableColor:val('sheetTableColor','auto'),tableColorCustom:val('sheetTableColorCustom','#ffffff')}}
+function sheetPdfFillOptions(o){const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=String(v)};set('sheetPaper',o.paper);set('sheetOrient',o.orientation);set('sheetLayout',o.layout);set('sheetBorderStyle',o.border);set('sheetFontScale',o.fontScale);set('sheetMargin',o.margins);set('sheetPageNumPos',o.pageNumPos||'center');set('sheetScope',o.scope||'all');set('sheetTableColor',o.tableColor||'auto');set('sheetTableColorCustom',o.tableColorCustom||'#ffffff');const chk=(id,v)=>{const el=document.getElementById(id);if(el)el.checked=!!v};chk('sheetShowTitle',o.title);chk('sheetShowHeader',o.header);chk('sheetShowRowNums',o.rowNumbers);chk('sheetShowPageNum',o.pageNumbers)}
 function updateSheetPreviewChrome(){const s=sheetPdfState;const label=document.getElementById('sheetPreviewPage'),prev=document.getElementById('sheetPreviewPrev'),next=document.getElementById('sheetPreviewNext'),meta=document.getElementById('sheetPreviewMeta');if(label)label.textContent=`Halaman ${s.page||1} / ${s.pages||1}`;if(prev)prev.disabled=!s.doc||s.page<=1;if(next)next.disabled=!s.doc||s.page>=s.pages;if(meta&&s.options){const p=SHEET_PAPERS[s.options.paper]||SHEET_PAPERS.a4;meta.textContent=`${p.label} · ${s.landscape?'Lanskap':'Potret'}${s.pages?` · ${s.pages} halaman`:''}`}}
 function showSheetPreviewLoading(show){const el=document.getElementById('sheetPreviewLoading');if(el)el.hidden=!show;const canvas=document.getElementById('sheetPreviewCanvas');if(canvas&&show)canvas.hidden=true}
 async function renderSheetPreviewPage(){const s=sheetPdfState;if(!s.doc)return;let page;try{page=await s.doc.getPage(s.page)}catch{return}if(!page)return;const base=page.getViewport({scale:1});s.landscape=base.width>base.height;const wrap=document.getElementById('sheetPreviewCanvasWrap'),canvas=document.getElementById('sheetPreviewCanvas');if(!wrap||!canvas)return;const availW=Math.max(220,wrap.clientWidth-12),availH=Math.max(180,wrap.clientHeight-12);const scale=Math.min(availW/base.width,availH/base.height,1.8);const vp=page.getViewport({scale});const dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(vp.width*dpr);canvas.height=Math.round(vp.height*dpr);canvas.style.width=Math.round(vp.width)+'px';canvas.style.height=Math.round(vp.height)+'px';const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);await page.render({canvasContext:ctx,viewport:vp,background:'#fff'}).promise;canvas.hidden=false;showSheetPreviewLoading(false);updateSheetPreviewChrome()}
@@ -2764,6 +3006,7 @@ function openSheetPreview(){
   const dlg=document.getElementById('sheetPreview');if(!dlg)return;
   if(!sheetPdfState.options)sheetPdfState.options={...SHEET_PDF_DEFAULTS};
   sheetPdfFillOptions(sheetPdfState.options);
+  sheetSyncTableColorField();sheetUpdateScopeOptions();
   sheetPdfState.open=true;sheetPdfState.page=1;sheetPdfState.returnFocus=document.activeElement;
   dlg.classList.add('open');dlg.setAttribute('aria-hidden','false');document.body.classList.add('sheet-previewing');
   setTimeout(()=>{const c=document.getElementById('sheetPreviewClose');if(c)c.focus({preventScroll:true})},40);
@@ -2815,7 +3058,7 @@ function initSheetExtras(){
     document.addEventListener('pointerdown',e=>{if(!menu.classList.contains('open'))return;if(menu.contains(e.target)||help.contains(e.target))return;toggleSheetFormulaMenu(false)});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.classList.contains('open')){e.preventDefault();const inMenu=menu.contains(document.activeElement);toggleSheetFormulaMenu(false);if(inMenu)help.focus()}});
   }
-  ['sheetPaper','sheetOrient','sheetLayout','sheetBorderStyle','sheetFontScale','sheetMargin','sheetShowTitle','sheetShowHeader','sheetShowRowNums','sheetShowPageNum','sheetPageNumPos'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('change',()=>{sheetPdfState.page=1;scheduleSheetPreview()})});
+  ['sheetPaper','sheetOrient','sheetLayout','sheetBorderStyle','sheetFontScale','sheetMargin','sheetShowTitle','sheetShowHeader','sheetShowRowNums','sheetShowPageNum','sheetPageNumPos','sheetScope','sheetTableColor','sheetTableColorCustom'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('change',()=>{if(id==='sheetTableColor')sheetSyncTableColorField();if(id==='sheetScope')sheetUpdateScopeOptions();sheetPdfState.page=1;scheduleSheetPreview()})});
   const dlg=document.getElementById('sheetPreview');
   if(dlg){
     const close=()=>closeSheetPreview();
@@ -2845,12 +3088,12 @@ function openSheetLeaveDialog(){const dlg=document.getElementById('sheetLeaveDia
 function closeSheetLeaveDialog(restoreFocus=true){const dlg=document.getElementById('sheetLeaveDialog');if(!dlg||!dlg.classList.contains('open'))return;dlg.classList.remove('open');dlg.setAttribute('aria-hidden','true');const target=sheetLeaveReturnFocus;sheetLeaveReturnFocus=null;if(restoreFocus&&target&&document.contains(target)){try{target.focus({preventScroll:true})}catch{}}}
 function closeSheetPage(){closeSheetLeaveDialog(false);const pg=document.getElementById('sheetPage');pg.classList.remove('open');pg.setAttribute('aria-hidden','true');document.body.classList.remove('sheet-writing');const target=sheetPageReturnFocus||document.querySelector('button[data-tool="sheet"]');sheetPageReturnFocus=null;if(target&&document.contains(target)){try{target.focus({preventScroll:true})}catch{}}}
 function initSheetPage(){if(sheet.initialized)return;sheet.initialized=true;const page=document.getElementById('sheetPage'),grid=document.getElementById('sheetGrid'),tools=document.getElementById('sheetTools'),formula=document.getElementById('sheetFormula'),vars=document.getElementById('sheetVars'),varList=document.getElementById('sheetVarList');
-grid.addEventListener('pointerdown',e=>{const td=e.target.closest('.sheet-cell');if(!td){const col=e.target.closest('.sheet-colhead'),row=e.target.closest('.sheet-rowhead'),corner=e.target.closest('.sheet-corner');if(col){const c=+col.dataset.col;sheet.anchor={r:0,c};sheet.sel={r:sheet.rows-1,c};sheetUpdateSelectionUI();e.preventDefault()}else if(row){const r=+row.dataset.row;sheet.anchor={r,c:0};sheet.sel={r,c:sheet.cols-1};sheetUpdateSelectionUI();e.preventDefault()}else if(corner){sheet.anchor={r:0,c:0};sheet.sel={r:sheet.rows-1,c:sheet.cols-1};sheetUpdateSelectionUI();e.preventDefault()}return}if(e.pointerType==='touch'){sheet.touchMode=true;sheet.touchTap={r:+(td.dataset.r||0),c:+(td.dataset.c||0),x:e.clientX,y:e.clientY,shift:e.shiftKey,pointerId:e.pointerId};clearTimeout(sheet.touchTimer);sheet.touchTimer=setTimeout(()=>{const t=sheet.touchTap;if(!t)return;sheet.touchTap=null;sheetSelect(t.r,t.c,t.shift);sheetBeginEdit(t.r,t.c)},480);return}if(e.button!==0)return;const r=+td.dataset.r,c=+td.dataset.c;if(sheet.editing&&(sheet.editing.r!==r||sheet.editing.c!==c))sheetCommitEdit();sheet.dragging=true;sheetSelect(r,c,e.shiftKey);sheetFocusActive();e.preventDefault()});
+grid.addEventListener('pointerdown',e=>{const td=e.target.closest('.sheet-cell');if(!td){const col=e.target.closest('.sheet-colhead'),row=e.target.closest('.sheet-rowhead'),corner=e.target.closest('.sheet-corner');if(col){const c=+col.dataset.col;sheet.anchor={r:0,c};sheet.sel={r:sheet.rows-1,c};sheet.active={r:0,c};sheetUpdateSelectionUI();e.preventDefault()}else if(row){const r=+row.dataset.row;sheet.anchor={r,c:0};sheet.sel={r,c:sheet.cols-1};sheet.active={r,c:0};sheetUpdateSelectionUI();e.preventDefault()}else if(corner){sheet.anchor={r:0,c:0};sheet.sel={r:sheet.rows-1,c:sheet.cols-1};sheet.active={r:0,c:0};sheetUpdateSelectionUI();e.preventDefault()}return}if(e.pointerType==='touch'){sheet.touchMode=true;sheet.touchTap={r:+(td.dataset.r||0),c:+(td.dataset.c||0),x:e.clientX,y:e.clientY,shift:e.shiftKey,pointerId:e.pointerId};clearTimeout(sheet.touchTimer);sheet.touchTimer=setTimeout(()=>{const t=sheet.touchTap;if(!t)return;sheet.touchTap=null;sheetSelect(t.r,t.c,t.shift);sheetBeginEdit(t.r,t.c)},480);return}if(e.button!==0)return;const r=+td.dataset.r,c=+td.dataset.c;if(sheet.editing&&(sheet.editing.r!==r||sheet.editing.c!==c))sheetCommitEdit();sheet.dragging=true;sheetSelect(r,c,e.shiftKey);sheetFocusActive();e.preventDefault()});
 grid.addEventListener('pointerover',e=>{if(!sheet.dragging)return;const td=e.target.closest('.sheet-cell');if(!td)return;sheetSelect(+td.dataset.r,+td.dataset.c,true)});
 window.addEventListener('pointerup',()=>{sheet.dragging=false});
  const startSheetResize=(e,kind,index)=>{e.preventDefault();e.stopPropagation();if(sheet.editing)sheetCommitEdit();const startSize=kind==='col'?sheetColWidth(index):sheetRowHeight(index);sheet.resize={kind,index,startX:e.clientX,startY:e.clientY,startSize,pushed:false,pointerId:e.pointerId};document.body.classList.add('sheet-resizing');try{grid.setPointerCapture(e.pointerId)}catch{}};
  const moveSheetResize=e=>{const r=sheet.resize;if(!r)return;e.preventDefault();const delta=r.kind==='col'?e.clientX-r.startX:e.clientY-r.startY;if(!r.pushed&&Math.abs(delta)>1){sheetPushHistory();r.pushed=true;sheetMarkDirty()}if(!r.pushed)return;if(r.kind==='col')sheetApplyColWidth(r.index,r.startSize+delta);else sheetApplyRowHeight(r.index,r.startSize+delta);sheetPositionFillHandle()};
- const endSheetResize=()=>{const r=sheet.resize;if(!r)return;sheet.resize=null;document.body.classList.remove('sheet-resizing');if(r.pushed){sheetMarkDirty();sheetPositionFillHandle()}};
+ const endSheetResize=()=>{const r=sheet.resize;if(!r)return;sheet.resize=null;document.body.classList.remove('sheet-resizing');if(r.pushed){sheetMarkDirty();sheetPositionFillHandle();renderSheetMarks()}};
  const moveSheetFill=e=>{const drag=sheet.fillDrag;if(!drag)return;e.preventDefault();const el=document.elementFromPoint(e.clientX,e.clientY),td=el&&el.closest?el.closest('#sheetGrid .sheet-cell'):null;if(!td)return;const base=drag.base;let tr=+td.dataset.r,tc=+td.dataset.c;const dx=e.clientX-drag.startX,dy=e.clientY-drag.startY;if(Math.abs(dx)<=16)tc=base.c2;if(Math.abs(dy)<=16)tr=base.r2;const target=sheetFillTarget(base,tr,tc);drag.target=target;sheetPreviewFill(target,base)};
  const endSheetFill=()=>{const drag=sheet.fillDrag;if(!drag)return;const target=drag.target;sheet.fillDrag=null;document.body.classList.remove('sheet-filling');sheetClearFillPreview();if(target)sheetApplyFill(drag.base,target);else sheetPositionFillHandle()};
  grid.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;const handle=e.target.closest('.sheet-fill-handle');if(handle){e.preventDefault();e.stopPropagation();if(sheet.editing)sheetCommitEdit();sheet.fillDrag={pointerId:e.pointerId,base:sheetNormRange(),target:null,startX:e.clientX,startY:e.clientY};document.body.classList.add('sheet-filling');try{grid.setPointerCapture(e.pointerId)}catch{};return}const cgrip=e.target.closest('[data-colgrip]');if(cgrip){const c=+cgrip.dataset.colgrip,prev=sheet.lastGrip,now=Date.now();if(prev&&prev.kind==='col'&&prev.index===c&&now-prev.time<420){sheet.lastGrip=null;e.preventDefault();e.stopPropagation();sheetAutoFitCol(c);return}sheet.lastGrip={kind:'col',index:c,time:now};startSheetResize(e,'col',c);return}const rgrip=e.target.closest('[data-rowgrip]');if(rgrip){const r=+rgrip.dataset.rowgrip,prev=sheet.lastGrip,now=Date.now();if(prev&&prev.kind==='row'&&prev.index===r&&now-prev.time<420){sheet.lastGrip=null;e.preventDefault();e.stopPropagation();sheetAutoFitRow(r);return}sheet.lastGrip={kind:'row',index:r,time:now};startSheetResize(e,'row',r);return}},true);
@@ -2861,7 +3104,7 @@ window.addEventListener('pointerup',()=>{sheet.dragging=false});
  grid.addEventListener('dblclick',e=>{const cgrip=e.target.closest('[data-colgrip]');if(cgrip){e.preventDefault();sheetAutoFitCol(+cgrip.dataset.colgrip);return}const rgrip=e.target.closest('[data-rowgrip]');if(rgrip){e.preventDefault();sheetAutoFitRow(+rgrip.dataset.rowgrip);return}});
 grid.addEventListener('dblclick',e=>{const td=e.target.closest('.sheet-cell');if(!td)return;clearTimeout(sheet.touchTimer);sheet.touchTap=null;sheetBeginEdit(+td.dataset.r,+td.dataset.c)});
 page.addEventListener('focusin',e=>{if(!sheet.editing)return;const td=sheetCellNode(sheet.editing.r,sheet.editing.c);if(td&&(e.target===td||td.contains(e.target)))return;sheetCommitEdit(null,false)});
-page.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&['b','i'].includes(e.key.toLowerCase())){e.preventDefault();e.stopPropagation();sheetToggleStyleShortcut(e.key.toLowerCase()==='b'?'b':'i');return}if(sheet.editing){if(e.key==='Enter'){e.preventDefault();e.stopPropagation();sheetCommitEdit(e.shiftKey?'up':'down');return}if(e.key==='Tab'){e.preventDefault();e.stopPropagation();sheetCommitEdit(e.shiftKey?'left':'right');return}if(e.key==='Escape'){e.preventDefault();e.stopPropagation();sheetCancelEdit();return}if(e.key==='Delete')return;return}const target=e.target;if(target&&target.closest&&target.closest('#sheetFormulaMenu'))return;if(target&&target.matches&&target.matches('input,select,textarea')){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(target.id==='sheetFormula')sheetSyncFormula(true);target.blur()}return}if(e.ctrlKey||e.metaKey){const k=e.key.toLowerCase();if(k==='b'){e.preventDefault();sheetToggleStyle('b');return}if(k==='i'){e.preventDefault();sheetToggleStyle('i');return}if(k==='z'){e.preventDefault();if(e.shiftKey)sheetRedo();else sheetUndo();return}if(k==='y'){e.preventDefault();sheetRedo();return}if(k==='s'){e.preventDefault();document.getElementById('sheetExport').click();return}return}if(e.key==='ArrowUp'||e.key==='ArrowDown'||e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const dr=e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0,dc=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;sheetMove(dr,dc,e.shiftKey);sheetFocusActive();return}if(e.key==='Enter'){e.preventDefault();sheetMove(e.shiftKey?-1:1,0,false);sheetFocusActive();return}if(e.key==='Tab'){e.preventDefault();sheetMove(0,e.shiftKey?-1:1,false);sheetFocusActive();return}if(e.key==='Home'){e.preventDefault();sheetSelect(sheet.sel.r,0,e.shiftKey);sheetFocusActive();return}if(e.key==='End'){e.preventDefault();sheetSelect(sheet.sel.r,sheet.cols-1,e.shiftKey);sheetFocusActive();return}if(e.key==='PageDown'){e.preventDefault();sheetMove(12,0,e.shiftKey);sheetFocusActive();return}if(e.key==='PageUp'){e.preventDefault();sheetMove(-12,0,e.shiftKey);sheetFocusActive();return}if(e.key==='F2'){e.preventDefault();sheetBeginEdit(sheet.sel.r,sheet.sel.c);return}if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();sheetClearRange();return}if(e.key.length===1&&!e.altKey){e.preventDefault();sheetBeginEdit(sheet.sel.r,sheet.sel.c,e.key)}});
+page.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&['b','i'].includes(e.key.toLowerCase())){e.preventDefault();e.stopPropagation();sheetToggleStyleShortcut(e.key.toLowerCase()==='b'?'b':'i');return}if(sheet.editing){if(e.key==='Enter'){e.preventDefault();e.stopPropagation();sheetCommitEdit(e.shiftKey?'up':'down');return}if(e.key==='Tab'){e.preventDefault();e.stopPropagation();sheetCommitEdit(e.shiftKey?'left':'right');return}if(e.key==='Escape'){e.preventDefault();e.stopPropagation();sheetCancelEdit();return}if(e.key==='Delete')return;return}const target=e.target;if(target&&target.closest&&target.closest('#sheetFormulaMenu'))return;if(target&&target.matches&&target.matches('input,select,textarea')){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(target.id==='sheetFormula')sheetSyncFormula(true);target.blur()}return}if(e.ctrlKey||e.metaKey){const k=e.key.toLowerCase();if(k==='b'){e.preventDefault();sheetToggleStyle('b');return}if(k==='i'){e.preventDefault();sheetToggleStyle('i');return}if(k==='z'){e.preventDefault();if(e.shiftKey)sheetRedo();else sheetUndo();return}if(k==='y'){e.preventDefault();sheetRedo();return}if(k==='s'){e.preventDefault();document.getElementById('sheetExport').click();return}return}if(e.key==='ArrowUp'||e.key==='ArrowDown'||e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const dr=e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0,dc=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;sheetMove(dr,dc,e.shiftKey);sheetFocusActive();return}if(e.key==='Enter'){e.preventDefault();sheetMove(e.shiftKey?-1:1,0,false);sheetFocusActive();return}if(e.key==='Tab'){e.preventDefault();sheetMove(0,e.shiftKey?-1:1,false);sheetFocusActive();return}if(e.key==='Home'){e.preventDefault();sheetSelect(e.shiftKey?sheet.sel.r:sheet.active.r,0,e.shiftKey);sheetFocusActive();return}if(e.key==='End'){e.preventDefault();sheetSelect(e.shiftKey?sheet.sel.r:sheet.active.r,sheet.cols-1,e.shiftKey);sheetFocusActive();return}if(e.key==='PageDown'){e.preventDefault();sheetMove(12,0,e.shiftKey);sheetFocusActive();return}if(e.key==='PageUp'){e.preventDefault();sheetMove(-12,0,e.shiftKey);sheetFocusActive();return}if(e.key==='F2'){e.preventDefault();sheetBeginEdit(sheet.active.r,sheet.active.c);return}if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();sheetClearRange();return}if(e.key.length===1&&!e.altKey){e.preventDefault();sheetBeginEdit(sheet.active.r,sheet.active.c,e.key)}});
 page.addEventListener('copy',e=>{if(sheet.editing||(e.target&&e.target.matches&&e.target.matches('input,textarea')))return;const text=sheetRangeTSV();if(!text)return;e.clipboardData.setData('text/plain',text);e.preventDefault()});
 page.addEventListener('cut',e=>{if(sheet.editing||(e.target&&e.target.matches&&e.target.matches('input,textarea')))return;const text=sheetRangeTSV();if(!text)return;e.clipboardData.setData('text/plain',text);e.preventDefault();sheetClearRange()});
 page.addEventListener('paste',e=>{const text=(e.clipboardData||window.clipboardData).getData('text/plain');if(!text)return;if(sheet.editing){e.preventDefault();document.execCommand('insertText',false,text);return}if(e.target&&e.target.matches&&e.target.matches('input,textarea'))return;e.preventDefault();sheetPasteTSV(text)});
@@ -2887,6 +3130,35 @@ document.getElementById('sheetLeaveCancel').addEventListener('click',()=>closeSh
 document.getElementById('sheetLeaveConfirm').addEventListener('click',()=>{closeSheetPage();showToast('PDF Sheet ditutup. Data tetap tersimpan di tab ini.')});
 document.getElementById('sheetLeaveDialog').addEventListener('click',e=>{if(e.target===e.currentTarget)closeSheetLeaveDialog()});
 document.getElementById('sheetLeaveDialog').addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=[...e.currentTarget.querySelectorAll('button:not(:disabled)')];if(!f.length)return;const first=f[0],last=f[f.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}});
+const breakBtn=document.getElementById('sheetBreakBtn'),breakPanel=document.getElementById('sheetBreakPanel'),breakList=document.getElementById('sheetBreakList');
+  if(breakBtn&&breakPanel){
+    const syncBreakBtn=()=>breakBtn.setAttribute('aria-expanded',String(breakPanel.classList.contains('open')));
+    const toggleBreakPanel=(open)=>{
+      const next=typeof open==='boolean'?open:!breakPanel.classList.contains('open');
+      breakPanel.classList.toggle('open',next);breakPanel.setAttribute('aria-hidden',String(!next));syncBreakBtn();
+      if(next){sheetSyncBreakList();const first=document.getElementById('sheetBreakAddRow');if(first)first.focus({preventScroll:true})}
+      else sheetFocusActive();
+    };
+    breakBtn.addEventListener('click',()=>toggleBreakPanel());
+    breakPanel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();toggleBreakPanel(false);breakBtn.focus()}});
+    const closeBtn=document.getElementById('sheetBreakClose');
+    if(closeBtn)closeBtn.addEventListener('click',()=>{toggleBreakPanel(false);breakBtn.focus()});
+    const addRow=document.getElementById('sheetBreakAddRow'),addCol=document.getElementById('sheetBreakAddCol'),addArea=document.getElementById('sheetBreakAddArea'),clear=document.getElementById('sheetBreakClear');
+    if(addRow)addRow.addEventListener('click',()=>sheetToggleBreak('row'));
+    if(addCol)addCol.addEventListener('click',()=>sheetToggleBreak('col'));
+    if(addArea)addArea.addEventListener('click',()=>sheetAddPrintArea());
+    if(clear)clear.addEventListener('click',()=>sheetClearPrintMarks());
+    if(breakList)breakList.addEventListener('click',e=>{
+      const rowSel=e.target.closest('[data-mark-row]'),colSel=e.target.closest('[data-mark-col]'),areaSel=e.target.closest('[data-mark-area]');
+      const rowDel=e.target.closest('[data-mark-row-del]'),colDel=e.target.closest('[data-mark-col-del]'),areaDel=e.target.closest('[data-mark-area-del]');
+      if(rowDel){sheetRemoveBreak('row',+rowDel.dataset.markRowDel);return}
+      if(colDel){sheetRemoveBreak('col',+colDel.dataset.markColDel);return}
+      if(areaDel){sheetRemovePrintArea(areaDel.dataset.markAreaDel);return}
+      if(rowSel){sheetSelectMarkRow(+rowSel.dataset.markRow);return}
+      if(colSel){sheetSelectMarkCol(+colSel.dataset.markCol);return}
+      if(areaSel){const a=(sheet.printAreas||[]).find(x=>x.id===areaSel.dataset.markArea);if(a)sheetSelectPrintArea(a)}
+    });
+  }
 document.getElementById('sheetExport').addEventListener('click',()=>openSheetPreview());
 renderSheetGrid();renderSheetVars();sheetUpdateMeta();initSheetExtras()}
 

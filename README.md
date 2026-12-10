@@ -128,6 +128,9 @@ Mesin SQLite memakai [sql.js](https://sql.js.org/) yang disimpan lokal di `vendo
 
 - Rumus kondisional didukung: `IF(kondisi; nilai_benar; nilai_salah)`, `IFS(...)` untuk beberapa kondisi, `IFERROR(rumus; cadangan)`, dan fungsi `ELSE(nilai)` sebagai penanda nilai cadangan.
 - Contoh: `=IF(B2>=75;"Lulus";ELSE("Belum"))`, `=IFS(A1>=90;"A";A1>=75;"B";A1>=0;"C")`.
+- Mengetik saat beberapa sel sedang diblok memakai sel aktif (titik awal blok) sebagai tujuan, sehingga nilai langsung terlihat dan tidak jatuh ke sel terakhir yang tersorot.
+- **Pemutus Halaman** membagi ekspor per baris/kolom, dan tombol **Tandai tabel terpilih** menyimpan rentang sel sebagai tabel yang bisa diekspor sendiri.
+- Pratinjau ekspor menyediakan cakupan **Seluruh tabel**, **Tabel terpilih**, atau **Bagian aktif**, plus warna tabel otomatis, putih, hitam, krem, atau warna khusus.
 
 ## Tampilan beranda & performa
 

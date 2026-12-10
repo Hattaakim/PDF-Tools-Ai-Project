@@ -18,7 +18,7 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=82">
+  <link rel="stylesheet" href="styles.css?v=83">
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -234,6 +234,7 @@
         <span class="sheet-dirty" id="sheetDirty">Belum diekspor</span>
         <button type="button" class="button-quiet backup-history-btn" data-backup-kind="sheet" title="Riwayat backup" aria-label="Riwayat backup" hidden>Riwayat backup</button>
         <button type="button" class="button-quiet" id="sheetVarsBtn" aria-expanded="false" aria-controls="sheetVars">ƒ Variabel</button>
+        <button type="button" class="button-quiet" id="sheetBreakBtn" aria-expanded="false" aria-controls="sheetBreakPanel" title="Pemutus halaman dan area ekspor"><span class="sheet-break-label">Pemutus Halaman</span><span class="sheet-break-label-short">Pemutus</span></button>
         <button type="button" class="button-primary" id="sheetExport"><span>Ekspor PDF</span><span>↓</span></button>
       </div>
     </header>
@@ -319,6 +320,20 @@
       <div class="sheet-grid-wrap" id="sheetGridWrap">
         <div class="sheet-grid" id="sheetGrid" role="region" aria-label="Grid spreadsheet PDF Sheet"></div>
       </div>
+      <aside class="sheet-break-panel" id="sheetBreakPanel" aria-hidden="true" aria-label="Pemutus halaman dan tabel ekspor">
+        <header class="sheet-break-head">
+          <div><strong>Pemutus Halaman</strong><p>Tentukan batas halaman dan tabel yang ingin diekspor.</p></div>
+          <button type="button" class="sheet-break-close" id="sheetBreakClose" aria-label="Tutup panel pemutus halaman">×</button>
+        </header>
+        <div class="sheet-break-actions">
+          <button type="button" class="sheet-break-action" id="sheetBreakAddRow"><span aria-hidden="true">↧</span> Pemutus baris</button>
+          <button type="button" class="sheet-break-action" id="sheetBreakAddCol"><span aria-hidden="true">↦</span> Pemutus kolom</button>
+          <button type="button" class="sheet-break-action sheet-break-action-primary" id="sheetBreakAddArea"><span aria-hidden="true">▣</span> Tandai tabel terpilih</button>
+          <button type="button" class="sheet-break-action sheet-break-clear" id="sheetBreakClear">Hapus semua penanda</button>
+        </div>
+        <div class="sheet-break-list" id="sheetBreakList"></div>
+        <p class="sheet-break-hint">Pemutus baris/kolom memulai halaman baru saat ekspor. Tandai rentang sel sebagai tabel agar bisa diekspor satu per satu.</p>
+      </aside>
       <aside class="sheet-vars" id="sheetVars" aria-label="Variabel sheet">
         <header class="sheet-vars-head"><div><strong>Variabel</strong><p>Definisikan nilai sekali, pakai di banyak rumus.</p></div><button type="button" class="sheet-vars-close" id="sheetVarsClose" aria-label="Tutup panel variabel">×</button></header>
         <form class="sheet-var-form" id="sheetVarForm">
@@ -367,6 +382,11 @@
         </div>
         <aside class="sheet-preview-controls" aria-label="Pengaturan tampilan PDF">
           <div class="sheet-preview-section">
+            <h3>Cakupan ekspor</h3>
+            <label class="sheet-preview-field" for="sheetScope"><span>Ekspor</span><select id="sheetScope"><option value="all">Seluruh tabel</option><option value="areas">Tabel terpilih (belum ada)</option><option value="active">Bagian aktif</option></select></label>
+            <p class="sheet-preview-hint" id="sheetScopeHint">Mengekspor seluruh tabel yang memiliki isi.</p>
+          </div>
+          <div class="sheet-preview-section">
             <h3>Kertas</h3>
             <label class="sheet-preview-field" for="sheetPaper"><span>Ukuran</span><select id="sheetPaper"><option value="a4">A4</option><option value="a3">A3</option><option value="a5">A5</option><option value="b5">B5</option><option value="letter">Letter</option><option value="legal">Legal</option><option value="f4">F4 / Folio</option></select></label>
             <label class="sheet-preview-field" for="sheetOrient"><span>Orientasi</span><select id="sheetOrient"><option value="auto">Otomatis</option><option value="landscape">Lanskap</option><option value="portrait">Potret</option></select></label>
@@ -377,6 +397,8 @@
             <label class="sheet-preview-field" for="sheetLayout"><span>Tata letak</span><select id="sheetLayout"><option value="fit">Penuhi lebar kertas</option><option value="actual">Ukuran asli</option></select></label>
             <label class="sheet-preview-field" for="sheetBorderStyle"><span>Border</span><select id="sheetBorderStyle"><option value="all">Semua garis</option><option value="outer">Luar saja</option><option value="horizontal">Horizontal</option><option value="none">Tanpa border</option></select></label>
             <label class="sheet-preview-field" for="sheetFontScale"><span>Skala huruf</span><select id="sheetFontScale"><option value="0.88">Kecil</option><option value="1" selected>Normal</option><option value="1.15">Besar</option></select></label>
+            <label class="sheet-preview-field" for="sheetTableColor"><span>Warna tabel</span><select id="sheetTableColor"><option value="auto">Otomatis</option><option value="white">Putih</option><option value="black">Hitam</option><option value="cream">Krem</option><option value="custom">Warna khusus…</option></select></label>
+            <label class="sheet-preview-field" for="sheetTableColorCustom" id="sheetTableColorCustomField" hidden><span>Warna khusus</span><input type="color" id="sheetTableColorCustom" value="#ffffff"></label>
           </div>
           <div class="sheet-preview-section">
             <h3>Tampilkan</h3>
@@ -696,6 +718,6 @@
   <script src="vendor/pdf.min.js"></script>
   <script src="vendor/fflate.js"></script>
   <script src="vendor/sql-wasm.js"></script>
-  <script src="app.js?v=82"></script>
+  <script src="app.js?v=83"></script>
 </body>
 </html>
