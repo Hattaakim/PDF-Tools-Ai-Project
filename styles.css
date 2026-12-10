@@ -3065,7 +3065,9 @@ body[data-custom-theme="on"]{
 body[data-custom-theme="on"] .main-content{background:var(--th-bg)}
 body[data-custom-theme="on"] .sidebar{background:color-mix(in srgb,var(--th-surface) 82%,transparent);border-color:var(--th-border)}
 body[data-custom-theme="on"] .brand,body[data-custom-theme="on"] .welcome-row h1,body[data-custom-theme="on"] .section-heading h2,body[data-custom-theme="on"] .tool-card h3,body[data-custom-theme="on"] .tool-modal h2,body[data-custom-theme="on"] .hero-copy h2,body[data-custom-theme="on"] .about-section h2,body[data-custom-theme="on"] .settings-panel h2,body[data-custom-theme="on"] .shortcut-panel h2{color:var(--th-text)}
-body[data-custom-theme="on"] .welcome-copy,body[data-custom-theme="on"] .section-heading p,body[data-custom-theme="on"] .hero-copy p,body[data-custom-theme="on"] .hero-kicker,body[data-custom-theme="on"] .tool-card p,body[data-custom-theme="on"] .tool-tag,body[data-custom-theme="on"] .eyebrow{color:var(--th-muted)}
+body[data-custom-theme="on"] .welcome-copy,body[data-custom-theme="on"] .section-heading p,body[data-custom-theme="on"] .hero-copy p,body[data-custom-theme="on"] .hero-kicker,body[data-custom-theme="on"] .eyebrow{color:var(--th-muted)}
+/* Caption/penjelasan alat: dinamis mengikuti aksen + tetap terbaca di tema apa pun */
+body[data-custom-theme="on"] .tool-card p,body[data-custom-theme="on"] .section-heading p,body[data-custom-theme="on"] .category-desc{color:color-mix(in srgb,var(--th-accent) 42%,var(--th-text));opacity:.88}
 body[data-custom-theme="on"] .nav-link,body[data-custom-theme="on"] .quick-link{color:var(--th-muted)}
 body[data-custom-theme="on"] .nav-link:hover,body[data-custom-theme="on"] .quick-link:hover{background:var(--th-accent-soft);color:var(--th-text)}
 body[data-custom-theme="on"] .nav-link.active{background:var(--th-accent-soft);color:var(--th-accent)}
@@ -3311,7 +3313,7 @@ body[data-custom-theme="on"] .guide-number{background:var(--th-accent-soft);colo
 body[data-custom-theme="on"] .tool-card{background:color-mix(in srgb,var(--th-surface) 88%,transparent);border-color:var(--th-border);color:var(--th-text)}
 body[data-custom-theme="on"] .tool-card:hover{background:var(--th-surface);border-color:var(--th-accent-line);box-shadow:0 12px 23px var(--th-accent-soft)}
 body[data-custom-theme="on"] .tool-card h3{color:var(--th-text)}
-body[data-custom-theme="on"] .tool-card p{color:var(--th-muted)}
+body[data-custom-theme="on"] .tool-card p{color:color-mix(in srgb,var(--th-accent) 42%,var(--th-text));opacity:.88}
 body[data-custom-theme="on"] .tool-tag{color:var(--th-muted)}
 body[data-custom-theme="on"] .tool-tag.new{color:var(--th-accent)}
 body[data-custom-theme="on"] .tool-icon,body[data-custom-theme="on"] .tool-icon.lilac,body[data-custom-theme="on"] .tool-icon.mint,body[data-custom-theme="on"] .tool-icon.peach,body[data-custom-theme="on"] .tool-icon.blue,body[data-custom-theme="on"] .tool-icon.yellow,body[data-custom-theme="on"] .tool-icon.rose{background:var(--th-accent-soft);color:var(--th-accent)}
@@ -4830,6 +4832,16 @@ body[data-custom-theme="on"][data-theme] :is(.storage-tree-root,.storage-tree-st
 body[data-custom-theme="on"][data-theme] :is(.storage-tree-root,.storage-tree-store,.storage-tree-branch)>summary:hover::after{color:var(--th-accent)}
 body[data-custom-theme="on"][data-theme] .storage-tree-branch>summary:hover .storage-tree-bullet{box-shadow:0 0 0 3px var(--th-accent-soft)}
 
+/* Edit PDF: zoom & nama file */
+body[data-custom-theme="on"][data-theme] .editor-zoom-label{color:var(--th-muted)}
+body[data-custom-theme="on"][data-theme] .edit-file-row{
+  background:var(--th-surface);
+  border-color:var(--th-border);
+  color:var(--th-text);
+}
+body[data-custom-theme="on"][data-theme] .edit-file-row .file-meta strong{color:var(--th-text)}
+body[data-custom-theme="on"][data-theme] .edit-file-row .file-meta span{color:var(--th-muted)}
+
 /* Wizard database, pratinjau spreadsheet, dan kontrol lain yang masih krem/emas */
 body[data-custom-theme="on"][data-theme] .search-box:focus-within{
   border-color:var(--th-accent-line);
@@ -4847,6 +4859,7 @@ body[data-custom-theme="on"][data-theme] .doc-page:focus{border-color:var(--th-a
 body[data-custom-theme="on"][data-theme] .doc-page:empty::before{color:var(--th-muted)}
 
 body[data-custom-theme="on"][data-theme] .sheet-formula:focus{border-color:var(--th-accent-line);box-shadow:0 0 0 3px var(--th-accent-soft)}
+body[data-custom-theme="on"][data-theme] .sheet-formula::placeholder{color:color-mix(in srgb,var(--th-muted) 82%,transparent)}
 body[data-custom-theme="on"][data-theme] .sheet-formula-apply,
 body[data-custom-theme="on"][data-theme] .sheet-formula-help{
   background:var(--th-surface);
