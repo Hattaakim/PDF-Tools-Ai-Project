@@ -4703,3 +4703,230 @@ body[data-custom-theme="on"] .shortcut-empty{background:var(--th-surface);border
 @media(prefers-reduced-motion:reduce){
   .shortcut-live-keys kbd,.shortcut-row,.shortcut-keys kbd{animation:none!important;transition:none!important}
 }
+
+/* ===== Sisa aksen emas pada tema kustom =====
+   Pratinjau halaman, kontrol urutan file, pintasan, dan beberapa badge
+   masih membawa gradien atau bayangan bawaan tema emas. Samakan semuanya
+   dengan token tema agar tidak ada kuning bawaan yang tersisa. */
+body[data-custom-theme="on"][data-theme] .sidebar-mode-icon{color:var(--th-accent)}
+body[data-custom-theme="on"][data-theme] .sidebar-reopen{
+  background:color-mix(in srgb,var(--th-surface) 94%,transparent);
+  border-color:var(--th-border);
+  color:var(--th-accent);
+  box-shadow:0 10px 22px -12px color-mix(in srgb,var(--th-text) 45%,transparent);
+}
+body[data-custom-theme="on"][data-theme] .brand:hover .brand-icon{
+  box-shadow:0 12px 26px -7px color-mix(in srgb,var(--th-accent) 52%,transparent),inset 0 1px 0 color-mix(in srgb,#fff 70%,transparent);
+}
+body[data-custom-theme="on"][data-theme] .quick-link:hover{
+  box-shadow:0 8px 18px color-mix(in srgb,var(--th-text) 10%,transparent);
+}
+
+/* Kilau kartu alat mengikuti aksen, bukan cahaya emas bawaan */
+body[data-custom-theme="on"][data-theme] .tool-card::before{
+  background:radial-gradient(240px circle at var(--mx,50%) var(--my,28%),color-mix(in srgb,var(--th-accent) 24%,transparent),transparent 64%);
+}
+body[data-custom-theme="on"][data-theme] .tool-card::after{
+  background:linear-gradient(62deg,transparent 44%,color-mix(in srgb,var(--th-accent) 20%,transparent) 50%,transparent 56%);
+}
+
+/* Ringkasan rentang & pemilih halaman */
+body[data-custom-theme="on"][data-theme] .summary-heading{color:var(--th-text)}
+body[data-custom-theme="on"][data-theme] .summary-heading em{background:var(--th-accent-soft);color:var(--th-accent)}
+body[data-custom-theme="on"][data-theme] .range-chip em{color:color-mix(in srgb,var(--th-accent) 55%,var(--th-text))}
+body[data-custom-theme="on"][data-theme] .page-thumb-canvas{background:color-mix(in srgb,var(--th-surface) 76%,var(--th-bg))}
+body[data-custom-theme="on"][data-theme] .page-thumb-sheen{
+  background:linear-gradient(110deg,color-mix(in srgb,var(--th-surface) 84%,var(--th-bg)) 20%,var(--th-accent-soft) 40%,color-mix(in srgb,var(--th-surface) 84%,var(--th-bg)) 60%);
+  background-size:200% 100%;
+}
+body[data-custom-theme="on"][data-theme] .page-thumb.thumb-failed .page-thumb-canvas::after{color:var(--th-muted)}
+body[data-custom-theme="on"][data-theme] .page-thumb.selected::after{box-shadow:0 2px 5px color-mix(in srgb,var(--th-text) 25%,transparent)}
+
+/* Dokumentasi pintasan */
+body[data-custom-theme="on"][data-theme] .shortcut-search:focus-within{border-color:var(--th-accent-line);box-shadow:0 0 0 3px var(--th-accent-soft)}
+body[data-custom-theme="on"][data-theme] :is(.shortcut-search-icon,.shortcut-keys .shortcut-plus,.shortcut-live-keys .shortcut-plus){color:var(--th-muted)}
+body[data-custom-theme="on"][data-theme] .shortcut-search input::placeholder{color:var(--th-muted)}
+body[data-custom-theme="on"][data-theme] .shortcut-live-keys kbd{box-shadow:0 2px 0 var(--th-border)}
+body[data-custom-theme="on"][data-theme] .shortcut-group h3::before{
+  background:linear-gradient(135deg,color-mix(in srgb,var(--th-accent) 58%,#fff),var(--th-accent));
+  box-shadow:0 0 0 3px var(--th-accent-soft);
+}
+body[data-custom-theme="on"][data-theme] .shortcut-row::before{
+  background:linear-gradient(var(--th-accent),color-mix(in srgb,var(--th-accent) 72%,#000));
+}
+
+/* Warna spreadsheet: garis swatch tetap warna asli, teks mengikuti tema */
+body[data-custom-theme="on"][data-theme] .sheet-color{color:var(--th-muted)}
+body[data-custom-theme="on"][data-theme] .sheet-color:hover{color:var(--th-accent)}
+
+/* Urutan file, pratinjau gabung, dan pratinjau putar */
+body[data-custom-theme="on"][data-theme] .merge-preview-wrap,
+body[data-custom-theme="on"][data-theme] .watermark-options,
+body[data-custom-theme="on"][data-theme] .rotate-pages-wrap{border-color:var(--th-border)}
+body[data-custom-theme="on"][data-theme] .rotate-pages-wrap{background:color-mix(in srgb,var(--th-surface) 88%,var(--th-bg))}
+body[data-custom-theme="on"][data-theme] .merge-page-card,
+body[data-custom-theme="on"][data-theme] .rotate-page-card{
+  background:color-mix(in srgb,var(--th-surface) 88%,var(--th-bg));
+  border-color:var(--th-border);
+  box-shadow:0 3px 10px color-mix(in srgb,var(--th-text) 8%,transparent);
+}
+body[data-custom-theme="on"][data-theme] .merge-page-thumb,
+body[data-custom-theme="on"][data-theme] .rotate-page-thumb{
+  border-color:var(--th-border);
+  background:linear-gradient(145deg,color-mix(in srgb,var(--th-surface) 90%,var(--th-bg)),var(--th-bg));
+}
+body[data-custom-theme="on"][data-theme] .merge-page-card>strong,
+body[data-custom-theme="on"][data-theme] .rotate-pages-head strong{color:var(--th-text)}
+body[data-custom-theme="on"][data-theme] .merge-page-card>span,
+body[data-custom-theme="on"][data-theme] .merge-page-thumb span,
+body[data-custom-theme="on"][data-theme] .merge-preview-loading,
+body[data-custom-theme="on"][data-theme] .rotate-pages-head span,
+body[data-custom-theme="on"][data-theme] .rotate-pages-loading,
+body[data-custom-theme="on"][data-theme] .rotate-page-meta{color:var(--th-muted)}
+body[data-custom-theme="on"][data-theme] .merge-page-controls .mini-button,
+body[data-custom-theme="on"][data-theme] .file-order-button{
+  background:var(--th-surface);
+  border-color:var(--th-border);
+  color:var(--th-muted);
+}
+body[data-custom-theme="on"][data-theme] .merge-page-controls .mini-button:hover:not(:disabled),
+body[data-custom-theme="on"][data-theme] .file-order-button:hover:not(:disabled){
+  background:var(--th-accent-soft);
+  border-color:var(--th-accent-line);
+  color:var(--th-accent);
+}
+body[data-custom-theme="on"][data-theme] .file-order-index{background:var(--th-accent-soft);color:var(--th-accent)}
+body[data-custom-theme="on"][data-theme] .rotate-page-card.rotated{
+  background:var(--th-accent-soft);
+  border-color:var(--th-accent-line);
+  box-shadow:0 0 0 3px var(--th-accent-soft),0 4px 12px color-mix(in srgb,var(--th-text) 6%,transparent);
+}
+body[data-custom-theme="on"][data-theme] .rotate-page-meta em{color:var(--th-muted)}
+body[data-custom-theme="on"][data-theme] .rotate-page-card.rotated .rotate-page-meta em{color:var(--th-accent)}
+body[data-custom-theme="on"][data-theme] .rotate-page-badge{
+  background:var(--th-accent);
+  box-shadow:0 2px 5px color-mix(in srgb,var(--th-text) 25%,transparent);
+}
+body[data-custom-theme="on"][data-theme] .rotate-page-btn{
+  background:var(--th-surface);
+  border-color:var(--th-border);
+  color:var(--th-accent);
+}
+body[data-custom-theme="on"][data-theme] .rotate-page-btn:hover{background:var(--th-accent-soft);border-color:var(--th-accent-line)}
+body[data-custom-theme="on"][data-theme] .rotate-page-btn.ghost{color:var(--th-muted)}
+body[data-custom-theme="on"][data-theme] .rotate-page-rotor canvas{box-shadow:0 3px 9px color-mix(in srgb,var(--th-text) 18%,transparent)}
+
+/* Layar awal database */
+body[data-custom-theme="on"][data-theme] .db-start-inner>p,
+body[data-custom-theme="on"][data-theme] .db-choice p,
+body[data-custom-theme="on"][data-theme] .db-choice-note{color:var(--th-muted)}
+body[data-custom-theme="on"][data-theme] .db-choice h3{color:var(--th-text)}
+body[data-custom-theme="on"][data-theme] .db-start-note{color:var(--th-muted)!important}
+body[data-custom-theme="on"][data-theme] .db-start-badge{box-shadow:0 10px 26px -12px color-mix(in srgb,var(--th-accent) 40%,transparent)}
+
+/* Pohon penyimpanan */
+body[data-custom-theme="on"][data-theme] .storage-tree-root[open]{box-shadow:0 10px 26px -24px color-mix(in srgb,var(--th-text) 45%,transparent)}
+body[data-custom-theme="on"][data-theme] :is(.storage-tree-root,.storage-tree-store,.storage-tree-branch)>summary::after{color:var(--th-muted)}
+body[data-custom-theme="on"][data-theme] :is(.storage-tree-root,.storage-tree-store,.storage-tree-branch)>summary:hover::after{color:var(--th-accent)}
+body[data-custom-theme="on"][data-theme] .storage-tree-branch>summary:hover .storage-tree-bullet{box-shadow:0 0 0 3px var(--th-accent-soft)}
+
+/* Wizard database, pratinjau spreadsheet, dan kontrol lain yang masih krem/emas */
+body[data-custom-theme="on"][data-theme] .search-box:focus-within{
+  border-color:var(--th-accent-line);
+  background:var(--th-surface);
+  box-shadow:0 0 0 3px var(--th-accent-soft);
+}
+body[data-custom-theme="on"][data-theme] .topbar-brand:hover .topbar-brand-dot{
+  box-shadow:0 0 0 3px var(--th-bg),0 4px 12px color-mix(in srgb,var(--th-accent) 35%,transparent);
+}
+body[data-custom-theme="on"][data-theme] .preview-nav:hover:not(:disabled){
+  box-shadow:0 4px 10px -5px color-mix(in srgb,var(--th-accent) 35%,transparent);
+}
+
+body[data-custom-theme="on"][data-theme] .doc-page:focus{border-color:var(--th-accent-line)}
+body[data-custom-theme="on"][data-theme] .doc-page:empty::before{color:var(--th-muted)}
+
+body[data-custom-theme="on"][data-theme] .sheet-formula:focus{border-color:var(--th-accent-line);box-shadow:0 0 0 3px var(--th-accent-soft)}
+body[data-custom-theme="on"][data-theme] .sheet-formula-apply,
+body[data-custom-theme="on"][data-theme] .sheet-formula-help{
+  background:var(--th-surface);
+  border-color:var(--th-border);
+  color:var(--th-accent);
+}
+body[data-custom-theme="on"][data-theme] .sheet-formula-apply:hover,
+body[data-custom-theme="on"][data-theme] .sheet-formula-help:hover{
+  background:var(--th-accent-soft);
+  border-color:var(--th-accent-line);
+}
+body[data-custom-theme="on"][data-theme] .sheet-formula-menu{
+  background:var(--th-surface);
+  border-color:var(--th-border);
+  box-shadow:0 24px 60px -22px color-mix(in srgb,var(--th-text) 35%,transparent);
+  scrollbar-color:var(--th-border) transparent;
+}
+body[data-custom-theme="on"][data-theme] .sheet-formula-menu h4,
+body[data-custom-theme="on"][data-theme] .sheet-formula-menu code{color:var(--th-accent)}
+body[data-custom-theme="on"][data-theme] .sheet-formula-menu p,
+body[data-custom-theme="on"][data-theme] .sheet-formula-menu li{color:var(--th-muted)}
+body[data-custom-theme="on"][data-theme] .sheet-formula-menu kbd{background:var(--th-accent-soft);border-color:var(--th-border);color:var(--th-text)}
+
+body[data-custom-theme="on"][data-theme] .sheet-preview-head,
+body[data-custom-theme="on"][data-theme] .sheet-preview-controls,
+body[data-custom-theme="on"][data-theme] .sheet-preview-foot{
+  background:var(--th-surface);
+  border-color:var(--th-border);
+}
+body[data-custom-theme="on"][data-theme] .sheet-preview-stage{
+  background:radial-gradient(120% 120% at 50% 0%,var(--th-surface),var(--th-bg));
+}
+body[data-custom-theme="on"][data-theme] .sheet-preview-paper canvas{box-shadow:0 10px 28px color-mix(in srgb,var(--th-text) 16%,transparent)}
+body[data-custom-theme="on"][data-theme] .sheet-preview-loading,
+body[data-custom-theme="on"][data-theme] .sheet-preview-page,
+body[data-custom-theme="on"][data-theme] .sheet-preview-empty{color:var(--th-muted)}
+body[data-custom-theme="on"][data-theme] .sheet-pager-btn,
+body[data-custom-theme="on"][data-theme] .db-pager-btn{
+  background:var(--th-surface);
+  border-color:var(--th-border);
+  color:var(--th-muted);
+}
+body[data-custom-theme="on"][data-theme] .sheet-pager-btn:hover:not(:disabled),
+body[data-custom-theme="on"][data-theme] .db-pager-btn:hover:not(:disabled){
+  background:var(--th-accent-soft);
+  border-color:var(--th-accent-line);
+  color:var(--th-accent);
+}
+
+body[data-custom-theme="on"][data-theme] .sheet-fill-handle{background:var(--th-accent);border-color:var(--th-surface);box-shadow:0 1px 4px color-mix(in srgb,var(--th-text) 35%,transparent)}
+body[data-custom-theme="on"][data-theme] .sheet-fill-handle:hover{background:color-mix(in srgb,var(--th-accent) 82%,#000)}
+body[data-custom-theme="on"][data-theme] .sheet-row-grip:hover,
+body[data-custom-theme="on"][data-theme] .sheet-row-grip:active{background:linear-gradient(180deg,transparent 40%,var(--th-accent) 40%,var(--th-accent) 60%,transparent 60%)}
+body[data-custom-theme="on"][data-theme] .sheet-col-grip:hover,
+body[data-custom-theme="on"][data-theme] .sheet-col-grip:active{background:linear-gradient(90deg,transparent 40%,var(--th-accent) 40%,var(--th-accent) 60%,transparent 60%)}
+body[data-custom-theme="on"][data-theme] .sheet-cell.fill-into::after{background:color-mix(in srgb,var(--th-accent) 22%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--th-accent) 60%,transparent)}
+
+body[data-custom-theme="on"][data-theme] .wz-icon-btn,
+body[data-custom-theme="on"][data-theme] .wz-tab{
+  background:var(--th-surface);
+  border-color:var(--th-border);
+  color:var(--th-muted);
+}
+body[data-custom-theme="on"][data-theme] .wz-icon-btn:hover,
+body[data-custom-theme="on"][data-theme] .wz-tab:hover{background:var(--th-accent-soft);border-color:var(--th-accent-line);color:var(--th-accent)}
+body[data-custom-theme="on"][data-theme] .wz-tab.active{background:var(--th-accent-soft);border-color:var(--th-accent-line);color:var(--th-accent);box-shadow:none}
+body[data-custom-theme="on"][data-theme] .wz-choice-note,
+body[data-custom-theme="on"][data-theme] .wz-label,
+body[data-custom-theme="on"][data-theme] .wz-sql span,
+body[data-custom-theme="on"][data-theme] .wz-table-summary span,
+body[data-custom-theme="on"][data-theme] .wz-empty{color:var(--th-muted)}
+body[data-custom-theme="on"][data-theme] .wz-table-summary article,
+body[data-custom-theme="on"][data-theme] .wz-sql,
+body[data-custom-theme="on"][data-theme] .wz-col-row{
+  background:var(--th-surface);
+  border-color:var(--th-border);
+}
+body[data-custom-theme="on"][data-theme] .wz-col-row input,
+body[data-custom-theme="on"][data-theme] .wz-col-row select,
+body[data-custom-theme="on"][data-theme] .wz-rename{background:var(--th-surface);border-color:var(--th-border);color:var(--th-text)}
+body[data-custom-theme="on"][data-theme] .wz-sql code{color:var(--th-text)}
+body[data-custom-theme="on"][data-theme] .wz-table-tab.active{background:var(--th-accent-soft);border-color:var(--th-accent-line);color:var(--th-accent)}
+body[data-custom-theme="on"][data-theme] .db-empty code{background:var(--th-accent-soft);color:var(--th-accent)}
