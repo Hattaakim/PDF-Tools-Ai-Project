@@ -1535,16 +1535,101 @@ function shortcutKeyLabel(key){
   if(/^[a-z]$/i.test(key))return key.toUpperCase();
   return key;
 }
-let shortcutReturnFocus=null,shortcutTab='doc';
+let shortcutReturnFocus=null,shortcutTab='doc',shortcutLiveTimer=0;
+function shortcutCanonicalKey(token){return String(token).toLowerCase()}
+function shortcutEventKey(e){
+  const code=e.code||'';let m;
+  if((m=/^Key([A-Z])$/.exec(code)))return m[1].toLowerCase();
+  if((m=/^Digit([0-9])$/.exec(code)))return m[1];
+  if(code==='Slash'||code==='NumpadDivide')return '/';
+  if(code==='ArrowLeft'||code==='ArrowUp'||code==='ArrowRight'||code==='ArrowDown')return {ArrowLeft:'←',ArrowUp:'↑',ArrowRight:'→',ArrowDown:'↓'}[code];
+  if(code==='Space')return 'space';
+  if(code==='Escape')return 'escape';
+  if(/^F\d+$/.test(code))return code.toLowerCase();
+  const named={Tab:'tab',Enter:'enter',Delete:'delete',Backspace:'backspace',Home:'home',End:'end',PageUp:'pageup',PageDown:'pagedown'};
+  if(named[code])return named[code];
+  return String(e.key||'').toLowerCase();
+}
+function shortcutEventLabel(key){
+  if(key.length===1)return key.toUpperCase();
+  if(/^f\d+$/.test(key))return key.toUpperCase();
+  const named={escape:'Escape',enter:'Enter',tab:'Tab',delete:'Delete',backspace:'Backspace',home:'Home',end:'End',pageup:'PageUp',pagedown:'PageDown',space:'Space'};
+  return named[key]||key;
+}
+function shortcutDisplayTokens(e){
+  const tokens=[];
+  if(e.ctrlKey||e.metaKey)tokens.push(IS_APPLE?'⌘':'Ctrl');
+  if(e.shiftKey)tokens.push(IS_APPLE?'⇧':'Shift');
+  if(e.altKey)tokens.push(IS_APPLE?'⌥':'Alt');
+  tokens.push(shortcutEventLabel(shortcutEventKey(e)));
+  return tokens;
+}
+function shortcutRowMatches(keysAttr,e){
+  const mods=new Set(),keys=[];
+  String(keysAttr||'').split('+').forEach(raw=>{const token=shortcutCanonicalKey(raw);if(token==='mod'||token==='shift'||token==='alt')mods.add(token);else if(token)keys.push(token)});
+  const gotMod=!!(e.ctrlKey||e.metaKey),gotShift=!!e.shiftKey,gotAlt=!!e.altKey;
+  if(mods.has('mod')!==gotMod||mods.has('shift')!==gotShift||mods.has('alt')!==gotAlt)return false;
+  return keys.includes(shortcutEventKey(e));
+}
+function resetShortcutLive(){
+  const live=document.getElementById('shortcutLiveKeys'),hint=document.getElementById('shortcutLiveHint');
+  if(live)live.innerHTML='';
+  if(hint){hint.textContent='Tekan kombinasi untuk menyorot';hint.classList.remove('ok')}
+}
+function filterShortcutRows(query){
+  const q=String(query||'').trim().toLowerCase();
+  const rows=[...document.querySelectorAll('#shortcutBody .shortcut-row[data-keys]')];
+  let visible=0;
+  rows.forEach(row=>{
+    const haystack=`${(row.textContent||'').toLowerCase()} ${(row.dataset.keys||'').toLowerCase()}`;
+    const show=!q||haystack.includes(q);
+    row.classList.toggle('is-hidden',!show);
+    if(show)visible++;
+  });
+  document.querySelectorAll('#shortcutBody .shortcut-group').forEach(group=>{
+    const any=[...group.querySelectorAll('.shortcut-row')].some(row=>!row.classList.contains('is-hidden'));
+    group.classList.toggle('is-hidden',!any);
+  });
+  const empty=document.getElementById('shortcutEmpty');
+  if(empty)empty.hidden=visible>0;
+}
+function highlightShortcut(e){
+  const dlg=document.getElementById('shortcutDialog');
+  if(!dlg||!dlg.classList.contains('open'))return;
+  const live=document.getElementById('shortcutLiveKeys'),hint=document.getElementById('shortcutLiveHint');
+  const tokens=shortcutDisplayTokens(e);
+  if(live)live.innerHTML=tokens.map((token,index)=>`${index?'<span class="shortcut-plus">+</span>':''}<kbd>${token}</kbd>`).join('');
+  const rows=[...document.querySelectorAll('#shortcutBody .shortcut-row[data-keys]')].filter(row=>!row.classList.contains('is-hidden')&&!row.closest('.is-hidden'));
+  const match=rows.find(row=>shortcutRowMatches(row.dataset.keys,e));
+  if(match){
+    rows.forEach(row=>{if(row!==match)row.classList.remove('is-active')});
+    match.classList.remove('is-active');
+    void match.offsetWidth;
+    match.classList.add('is-active');
+    if(hint){hint.textContent='Cocok — pintasan disorot';hint.classList.add('ok')}
+    try{match.scrollIntoView({block:'nearest'})}catch{}
+  }else if(hint){
+    hint.textContent='Belum cocok — coba kombinasi lain';
+    hint.classList.remove('ok');
+  }
+  clearTimeout(shortcutLiveTimer);
+  shortcutLiveTimer=setTimeout(resetShortcutLive,1600);
+  const hasModifier=e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||/^F\d+$/.test(e.code||'');
+  if(match&&hasModifier){e.preventDefault();e.stopPropagation()}
+}
 function renderShortcutDocs(tabId){
   const body=document.getElementById('shortcutBody');if(!body)return;
   const entry=SHORTCUT_REGISTRY.find(x=>x.id===tabId)||SHORTCUT_REGISTRY[0];
-  body.innerHTML=entry.groups.map(group=>`<section class="shortcut-group"><h3>${group.title}</h3>${group.items.map(item=>`<div class="shortcut-row"><span>${item.label}</span><span class="shortcut-keys">${item.keys.map((key,index)=>`${index?'<span class="shortcut-plus">+</span>':''}<kbd>${shortcutKeyLabel(key)}</kbd>`).join('')}</span></div>`).join('')}</section>`).join('');
+  body.innerHTML=entry.groups.map(group=>`<section class="shortcut-group"><h3>${group.title}</h3><div class="shortcut-group-list">${group.items.map(item=>`<div class="shortcut-row" data-keys="${item.keys.join('+')}"><span class="shortcut-label">${item.label}</span><span class="shortcut-keys">${item.keys.map((key,index)=>`${index?'<span class="shortcut-plus">+</span>':''}<kbd>${shortcutKeyLabel(key)}</kbd>`).join('')}</span></div>`).join('')}</div></section>`).join('');
   document.querySelectorAll('[data-shortcut-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.shortcutTab===entry.id)));
   const title=document.getElementById('shortcutTitle');
   if(title)title.textContent=`Pintasan ${entry.title}`;
   const context=document.getElementById('shortcutContext');
   if(context)context.textContent=`${entry.hint} Label tombol mengikuti ${IS_APPLE?'macOS':'Windows/Linux'}.`;
+  const search=document.getElementById('shortcutSearch');
+  if(search)search.value='';
+  filterShortcutRows('');
+  resetShortcutLive();
 }
 function openShortcutDialog(tab){
   const dlg=document.getElementById('shortcutDialog');if(!dlg)return;
@@ -1571,6 +1656,9 @@ function initShortcutDialog(){
   document.getElementById('shortcutClose')?.addEventListener('click',closeShortcutDialog);
   document.querySelectorAll('[data-shortcuts]').forEach(b=>b.addEventListener('click',()=>openShortcutDialog(activeShortcutContext())));
   dlg.querySelectorAll('[data-shortcut-tab]').forEach(b=>b.addEventListener('click',()=>{shortcutTab=b.dataset.shortcutTab;renderShortcutDocs(shortcutTab)}));
+  const search=document.getElementById('shortcutSearch');
+  if(search)search.addEventListener('input',()=>filterShortcutRows(search.value));
+  dlg.addEventListener('keydown',e=>{const tag=e.target&&e.target.tagName;if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;if(!e.repeat)highlightShortcut(e)});
   dlg.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeShortcutDialog()}else trapDialogFocus(dlg,e)});
   document.addEventListener('keydown',e=>{
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key==='/'){e.preventDefault();openShortcutDialog(activeShortcutContext())}

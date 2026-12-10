@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="styles.css?v=75">
+  <link rel="stylesheet" href="styles.css?v=80">
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -38,10 +38,6 @@
       </nav>
       <div class="sidebar-bottom">
         <button class="sidebar-mode-toggle" type="button" id="sidebarModeToggle" aria-pressed="false" aria-label="Ciutkan sidebar" title="Ciutkan sidebar"><span class="sidebar-mode-icon" aria-hidden="true">⟨</span><span class="sidebar-mode-toggle-label">Ciutkan sidebar</span></button>
-        <div class="sidebar-utility" role="group" aria-label="Pintasan dan pengaturan">
-          <button class="sidebar-utility-btn" type="button" data-shortcuts aria-haspopup="dialog" aria-label="Pintasan" title="Pintasan"><span class="nav-icon" data-icon="wand"></span></button>
-          <button class="sidebar-utility-btn nav-settings" type="button" data-nav="settings" aria-label="Pengaturan" title="Pengaturan"><span class="nav-icon" data-icon="settings"></span></button>
-        </div>
         <p class="sidebar-dismiss-hint"><span class="hint-dot"></span>Ketuk area gelap untuk menutup</p>
         <div class="privacy-card"><span class="privacy-mark" data-icon="shield"></span><div><strong>File tetap privat</strong><p>Semua proses di browser Anda.</p></div><span class="privacy-sparkle">✦</span></div>
       </div>
@@ -49,7 +45,7 @@
     </aside>
     <button class="sidebar-reopen" id="sidebarReopen" type="button" aria-label="Buka navigasi">→</button>
     <main class="main-content">
-      <header class="topbar"><div class="topbar-left"><a class="topbar-brand" href="#home" aria-label="Paperly beranda"><span class="topbar-brand-dot"></span>paperly<span class="brand-dot">.</span></a><span class="topbar-context" id="topbarContext">Beranda</span><div class="local-status"><span class="local-status-dot"></span><span>Diproses lokal di perangkat</span></div></div><div class="topbar-actions"><button class="theme-toggle settings-toggle" id="settingsToggle" type="button" aria-label="Pengaturan tema" title="Pengaturan tema"><span aria-hidden="true">⚙</span></button><button class="theme-toggle" id="themeToggle" type="button" aria-label="Aktifkan mode gelap" title="Mode gelap"><span class="theme-toggle-icon" aria-hidden="true">☾</span></button><button class="mobile-menu" id="mobileMenu" type="button" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false"><span></span><span></span></button></div></header>
+      <header class="topbar"><div class="topbar-left"><a class="topbar-brand" href="#home" aria-label="Paperly beranda"><span class="topbar-brand-dot"></span>paperly<span class="brand-dot">.</span></a><span class="topbar-context" id="topbarContext">Beranda</span><div class="local-status"><span class="local-status-dot"></span><span>Diproses lokal di perangkat</span></div></div><div class="topbar-actions"><button class="theme-toggle shortcuts-toggle" id="shortcutsToggle" type="button" data-shortcuts aria-haspopup="dialog" aria-controls="shortcutDialog" aria-label="Dokumentasi pintasan" title="Dokumentasi pintasan (Ctrl+/)"><span aria-hidden="true">⌨</span></button><button class="theme-toggle settings-toggle" id="settingsToggle" type="button" aria-label="Pengaturan tema" title="Pengaturan tema"><span aria-hidden="true">⚙</span></button><button class="theme-toggle" id="themeToggle" type="button" aria-label="Aktifkan mode gelap" title="Mode gelap"><span class="theme-toggle-icon" aria-hidden="true">☾</span></button><button class="mobile-menu" id="mobileMenu" type="button" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false"><span></span><span></span></button></div></header>
       <div class="page-wrap" id="pageContent">
         <section class="page-section active" id="homePage" data-page="home">
         <div class="welcome-row" id="homeSection"><div><div class="eyebrow"><span class="eyebrow-dot"></span>RUANG KERJA PDF ANDA</div><h1>Semua jadi <span>lebih sederhana.</span></h1><p class="welcome-copy">Alat PDF harian, tanpa ribet. Pilih alat dan mulai dalam hitungan detik.</p></div><div class="date-chip"><span class="date-sun">☼</span><span id="todayLabel">Hari yang cerah untuk beres-beres</span></div></div>
@@ -678,9 +674,12 @@
         <button type="button" class="shortcut-tab" data-shortcut-tab="doc" role="tab" aria-selected="true">Pembuat PDF</button>
         <button type="button" class="shortcut-tab" data-shortcut-tab="sheet" role="tab" aria-selected="false">PDF Sheet</button>
       </div>
+      <label class="shortcut-search" for="shortcutSearch"><span class="shortcut-search-icon" aria-hidden="true">⌕</span><input id="shortcutSearch" type="search" placeholder="Cari pintasan atau tombol…" autocomplete="off" spellcheck="false"></label>
+      <div class="shortcut-live" aria-hidden="true"><span class="shortcut-live-hint" id="shortcutLiveHint">Tekan kombinasi untuk menyorot</span><span class="shortcut-live-keys" id="shortcutLiveKeys"></span></div>
       <p class="shortcut-context" id="shortcutContext"></p>
       <div class="shortcut-body" id="shortcutBody" role="tabpanel"></div>
-      <p class="shortcut-note">Di perangkat sentuh, gunakan tombol toolbar. Pintasan aktif saat fokus berada di area penyuntingan.</p>
+      <p class="shortcut-empty" id="shortcutEmpty" hidden>Tidak ada pintasan yang cocok. Coba kata kunci lain.</p>
+      <p class="shortcut-note">Tekan kombinasi apa pun untuk melihat sorotannya. Di perangkat sentuh, gunakan tombol toolbar.</p>
     </section>
   </div>
   <input type="file" id="fileInput" hidden>
@@ -689,6 +688,6 @@
   <script src="vendor/pdf.min.js"></script>
   <script src="vendor/fflate.js"></script>
   <script src="vendor/sql-wasm.js"></script>
-  <script src="app.js?v=75"></script>
+  <script src="app.js?v=80"></script>
 </body>
 </html>
