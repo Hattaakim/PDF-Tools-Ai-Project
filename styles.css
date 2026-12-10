@@ -99,6 +99,8 @@ body[data-custom-theme="on"][data-theme] .split-output-index,body[data-custom-th
 
 
 .theme-toggle{width:34px;height:34px;display:grid;place-items:center;border:1px solid #f2eee6;border-radius:11px;background:rgba(255,255,255,.82);color:#aa8433;font:600 19px/1 'DM Sans',sans-serif;cursor:pointer;transition:background .2s,border-color .2s,color .2s,transform .2s;}
+.install-toggle svg{width:18px;height:18px}
+.install-toggle[hidden]{display:none}
 .theme-toggle:hover{background:#fbf8f2;border-color:#f0e6d0;animation:button-hop .42s ease;}
 .theme-toggle:focus-visible,.hero-cta:focus-visible,.tool-card:focus-visible,.button-primary:focus-visible,.button-quiet:focus-visible{outline:3px solid #e4d2ab;outline-offset:3px;}
 @keyframes button-hop{0%,100%{transform:translateY(0)}35%{transform:translateY(-7px)}65%{transform:translateY(-2px)}}
@@ -4954,3 +4956,13 @@ body[data-custom-theme="on"][data-theme] .wz-rename{background:var(--th-surface)
 body[data-custom-theme="on"][data-theme] .wz-sql code{color:var(--th-text)}
 body[data-custom-theme="on"][data-theme] .wz-table-tab.active{background:var(--th-accent-soft);border-color:var(--th-accent-line);color:var(--th-accent)}
 body[data-custom-theme="on"][data-theme] .db-empty code{background:var(--th-accent-soft);color:var(--th-accent)}
+
+/* Status koneksi: tetap terbaca di tema terang, gelap, dan tema kustom. */
+.local-status.is-offline{background:rgba(255,246,222,.72);border-color:#e6d3a4;color:#7c641f}
+.local-status.is-offline .local-status-dot{background:#b5860b;box-shadow:0 0 0 3px #f6e7bd;animation:none}
+body[data-theme="dark"] .local-status.is-offline{background:#3a3220;border-color:#6b5a34;color:#e2c987}
+body[data-theme="dark"] .local-status.is-offline .local-status-dot{background:#e0b23a;box-shadow:0 0 0 3px #4a3a18}
+body[data-custom-theme="on"] .local-status.is-offline,
+body[data-custom-theme="on"][data-theme] .local-status.is-offline{background:var(--th-accent-soft);border-color:var(--th-accent-line);color:var(--th-accent)}
+body[data-custom-theme="on"] .local-status.is-offline .local-status-dot,
+body[data-custom-theme="on"][data-theme] .local-status.is-offline .local-status-dot{background:var(--th-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--th-accent) 18%,transparent);animation:none}
