@@ -4313,6 +4313,76 @@ function wireOfflinePrompt(){
     else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
   });
 }
+let pwaInstallPrompt=null,pwaInstalled=false;
+function pwaStandalone(){
+  return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+}
+function pwaIsIOS(){
+  const ua=navigator.userAgent||'';
+  return /iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+}
+function pwaInstallHint(){
+  if(pwaIsIOS())return 'Di iPhone/iPad: ketuk tombol Bagikan, lalu pilih “Tambah ke Layar Utama”.';
+  return 'Buka menu browser, lalu pilih “Instal aplikasi” atau “Tambahkan ke layar utama”.';
+}
+function pwaRequestPersistence(){
+  try{
+    if(navigator.storage&&typeof navigator.storage.persist==='function')navigator.storage.persist().catch(()=>{});
+  }catch(error){}
+}
+function pwaSetupInstall(){
+  const button=document.getElementById('installApp');
+  if(!button)return;
+  const secure=window.isSecureContext||location.hostname==='localhost'||location.hostname==='127.0.0.1';
+  const refresh=()=>{button.hidden=pwaInstalled||pwaStandalone()||!secure};
+  refresh();
+  if(pwaStandalone())pwaRequestPersistence();
+  window.addEventListener('beforeinstallprompt',event=>{
+    event.preventDefault();
+    pwaInstallPrompt=event;
+    refresh();
+  });
+  window.addEventListener('appinstalled',()=>{
+    pwaInstallPrompt=null;
+    pwaInstalled=true;
+    pwaRequestPersistence();
+    refresh();
+    showToast('Paperly berhasil dipasang. Buka dari layar utama untuk pengalaman seperti aplikasi.');
+  });
+  if(window.matchMedia){
+    const media=window.matchMedia('(display-mode: standalone)');
+    if(media.addEventListener)media.addEventListener('change',refresh);
+    else if(media.addListener)media.addListener(refresh);
+  }
+  button.addEventListener('click',async()=>{
+    if(pwaInstalled||pwaStandalone()){showToast('Paperly sudah berjalan sebagai aplikasi terpasang.');return}
+    if(pwaInstallPrompt){
+      const prompt=pwaInstallPrompt;
+      pwaInstallPrompt=null;
+      prompt.prompt();
+      try{
+        const choice=await prompt.userChoice;
+        if(choice&&choice.outcome==='accepted')showToast('Memasang Paperly…');
+        else showToast(pwaInstallHint());
+      }catch(error){showToast(pwaInstallHint())}
+      refresh();
+      return;
+    }
+    showToast(pwaInstallHint());
+  });
+}
+function pwaSetupConnectivity(){
+  const status=document.querySelector('.local-status');
+  const label=status?status.querySelector('span:last-child'):null;
+  const refresh=()=>{
+    const offline=!navigator.onLine;
+    if(status)status.classList.toggle('is-offline',offline);
+    if(label)label.textContent=offline?'Mode offline — alat tetap berjalan':'Diproses lokal di perangkat';
+  };
+  window.addEventListener('online',refresh);
+  window.addEventListener('offline',refresh);
+  refresh();
+}
 function offlineRegisterServiceWorker(){
   if(!('serviceWorker' in navigator))return;
   if(!/^https?:$/.test(location.protocol))return;
@@ -4372,4 +4442,6 @@ initThemeSettings();
 initShortcutDialog();
 initStoragePage();
 initEditPage();
+pwaSetupInstall();
+pwaSetupConnectivity();
 offlineStart();

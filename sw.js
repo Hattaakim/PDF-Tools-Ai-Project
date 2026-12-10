@@ -1,11 +1,14 @@
 /* Paperly — cache aset antarmuka untuk pemakaian offline.
    Dokumen pengguna tidak disimpan di sini; salinan dokumen ada di IndexedDB (lihat app.js). */
-const CACHE_NAME='paperly-ui-v81';
+const CACHE_NAME='paperly-ui-v82';
 const MAX_ENTRIES=120;
 const MAX_AGE=30*24*60*60*1000;
 
 const PRECACHE=[
-  './','./index.html','./favicon.svg','./styles.css?v=81','./app.js?v=81',
+  './','./index.html','./favicon.svg','./manifest.webmanifest',
+  './icons/icon-192.png','./icons/icon-512.png',
+  './icons/icon-maskable-192.png','./icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png','./styles.css?v=82','./app.js?v=82',
   './vendor/pdf-lib.min.js','./vendor/pdf-lib-cantoo.min.js','./vendor/pdf.min.js',
   './vendor/pdf.worker.min.js','./vendor/fflate.js','./vendor/fontkit.umd.min.js',
   './vendor/sql-wasm.js','./vendor/sql-wasm.wasm','./vendor/srgb.icc',
@@ -102,6 +105,19 @@ self.addEventListener('fetch',event=>{
     if(request.mode==='navigate'){
       try{return await network}catch(error){}
       if(cached)return cached;
+      try{
+        const shell=await cache.match(absolute('./index.html'));
+        if(shell){
+          const root=new URL(absolute('./'));
+          const shellUrl=new URL(absolute('./index.html'));
+          if(url.pathname!==root.pathname&&url.pathname!==shellUrl.pathname){
+            /* Aplikasi memakai routing hash. Untuk alamat lain saat offline,
+               arahkan ke shell utama agar aset relatif tetap ditemukan. */
+            return Response.redirect(root.href,302);
+          }
+          return shell;
+        }
+      }catch(error){}
       return new Response('Konten tidak tersedia secara offline.',{status:503,statusText:'Offline'});
     }
     if(cached){

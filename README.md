@@ -172,6 +172,17 @@ Warna kaca kini memakai satu set token untuk kedua tema, sehingga tidak ada lagi
 - Kontras teks sekunder pada modal, tabel rentang halaman, dan catatan pratinjau dinaikkan agar tetap terbaca di latar gelap.
 - Wizard pembuatan database SQLite ikut memakai palet gelap penuh: kepala, isi, dan kaki wizard, kartu tabel, kolom, pratinjau data, serta stepper langkah tidak lagi menyisakan panel krem terang yang membuat judul dan label sulit dibaca.
 
+## PWA: pasang di perangkat dan pakai offline
+
+Paperly dapat dipasang sebagai aplikasi (PWA) di Chrome, Edge, Samsung Internet, Safari iOS/iPadOS, dan browser lain yang mendukung pemasangan web app:
+
+- `manifest.webmanifest` menyediakan nama, ikon 192/512 (termasuk versi *maskable*), warna tema, `start_url`, dan pintasan ke halaman **Alat per kategori** serta **Penyimpanan**.
+- Tombol **pasang** (ikon unduh) tersedia di topbar pada koneksi aman. Di browser yang mendukung, tombol membuka dialog pemasangan resmi; di browser lain tombol menampilkan panduan pemasangan yang sesuai. Di iPhone/iPad panduannya adalah **Bagikan → Tambah ke Layar Utama** karena Safari tidak memakai dialog pemasangan otomatis. Saat aplikasi sudah berjalan dari layar utama, tombol disembunyikan.
+- Saat dijalankan dari layar utama, aplikasi memakai mode `standalone` tanpa bilah alamat browser. Ikon `apple-touch-icon` disediakan untuk iOS, dan `theme-color` ikut berubah mengikuti tema terang/gelap.
+- Service worker menyimpan HTML, CSS, JavaScript, pustaka PDF, dan WASM ke cache. Setelah kunjungan pertama, halaman dapat dibuka kembali tanpa koneksi dan alat PDF tetap berjalan karena semua pemrosesan dilakukan di perangkat.
+- Indikator **Diproses lokal di perangkat** berubah menjadi **Mode offline — alat tetap berjalan** saat koneksi terputus, sehingga pengguna tahu aplikasi masih dapat dipakai.
+- Navigasi yang gagal saat offline memakai fallback ke `index.html` yang sudah di-cache, bukan halaman error kosong.
+
 ## Penyimpanan offline dan pemulihan otomatis
 
 Pekerjaan di grup **Tulis & Sunting** kini memiliki salinan lokal yang dibuat otomatis di browser:
