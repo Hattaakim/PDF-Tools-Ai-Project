@@ -14,13 +14,26 @@
   <title>Paperly — Ruang kerja PDF</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=86">
+  <link rel="stylesheet" href="styles.css?v=89">
 </head>
 <body>
+  <div class="app-splash" id="appSplash" role="status" aria-live="polite" aria-label="Membuka Paperly">
+    <div class="app-splash-card">
+      <div class="app-splash-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none"><path d="M9 4.5h9l6 6V26a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2Z" fill="#fffaf0"/><path d="M18 5v6h6M11 16h10M11 20h10M11 24h6" stroke="#a9790c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="app-splash-orbit"></span>
+      </div>
+      <strong>Membuka Paperly…</strong>
+      <span class="app-splash-sub">Menyiapkan ruang kerja PDF Anda</span>
+      <div class="app-splash-track" aria-hidden="true"><i></i></div>
+      <span class="app-splash-note"><span class="app-splash-led" aria-hidden="true"></span>Proses tetap lokal di perangkat</span>
+    </div>
+  </div>
+  <noscript><style>.app-splash{display:none!important}</style></noscript>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar" tabindex="-1">
@@ -718,6 +731,6 @@
   <script src="vendor/pdf.min.js"></script>
   <script src="vendor/fflate.js"></script>
   <script src="vendor/sql-wasm.js"></script>
-  <script src="app.js?v=86"></script>
+  <script src="app.js?v=89"></script>
 </body>
 </html>
