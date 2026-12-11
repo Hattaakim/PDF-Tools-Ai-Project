@@ -507,21 +507,6 @@ function syncOcrAvailability(){
       if(error)error.classList.remove('show');
     }
   }
-  // Show/hide online/offline indicator in topbar
-  const statusEl=document.getElementById('connectionStatus');
-  if(statusEl){
-    if(offline){
-      statusEl.classList.add('is-offline');
-      statusEl.setAttribute('aria-label','Status koneksi: offline. Proses dilakukan lokal, beberapa fitur mungkin tidak tersedia.');
-      statusEl.querySelector('.local-status-full').textContent='Offline';
-      statusEl.querySelector('.local-status-compact').textContent='Offline';
-    }else{
-      statusEl.classList.remove('is-offline');
-      statusEl.setAttribute('aria-label','Status koneksi: online. File diproses lokal di perangkit.');
-      statusEl.querySelector('.local-status-full').textContent='Diproses lokal di perangkat';
-      statusEl.querySelector('.local-status-compact').textContent='Online';
-    }
-  }
 }
 renderTools();
 function showToast(message){let el=document.getElementById('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2800)}
