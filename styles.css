@@ -4304,7 +4304,8 @@ body[data-custom-theme="on"][data-theme] .sheet-fx{color:var(--th-accent)}
 body[data-custom-theme="on"][data-theme] .sheet-tool-group{border-color:var(--th-border)}
 body[data-custom-theme="on"][data-theme] .sheet-tool:hover{background:var(--th-accent-soft);border-color:var(--th-accent-line);color:var(--th-accent)}
 body[data-custom-theme="on"][data-theme] .sheet-color:hover{background:var(--th-accent-soft);border-color:var(--th-accent-line)}
-body[data-custom-theme="on"][data-theme] .sheet-cell.sel::after{background:var(--th-accent-soft)}
+/* Tint seleksi harus tembus pandang; --th-accent-soft solid akan menutupi teks sel. */
+body[data-custom-theme="on"][data-theme] .sheet-cell.sel::after{background:color-mix(in srgb,var(--th-accent) 16%,transparent)}
 body[data-custom-theme="on"][data-theme] .sheet-cell.active::after{box-shadow:inset 0 0 0 2px var(--th-accent)}
 body[data-custom-theme="on"][data-theme] .sheet-cell.editing{background:var(--th-surface);outline-color:var(--th-accent)}
 body[data-custom-theme="on"][data-theme] .sheet-cell.fill-into::after{
