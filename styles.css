@@ -567,6 +567,7 @@ body.sheet-writing{overflow:hidden}
 .sheet-name:hover,.sheet-name:focus{border-color:#eadfc4;background:#fffdf8}
 .sheet-title-row .doc-write-status{margin-top:0}
 .sheet-actions{margin-left:auto;display:flex;align-items:center;gap:8px;flex-shrink:0}
+.sheet-secondary-actions,.edit-secondary-actions{display:contents}
 .sheet-dirty{font-size:9px;font-weight:600;color:#9a8a68;background:#f8f4ea;border:1px solid #efe8d8;border-radius:999px;padding:4px 8px;white-space:nowrap}
 .sheet-dirty[hidden]{display:none}
 .sheet-toolbar{flex-shrink:0;border-bottom:1px solid #f0ebdf;background:#fffdf8;padding:8px 16px;display:flex;flex-direction:column;gap:7px}
@@ -3012,6 +3013,68 @@ body[data-theme="dark"] .backup-history-note{color:#9b9077!important}
   .backup-history-actions .mini-button{flex:1;justify-content:center}
 }
 @media(prefers-reduced-motion:reduce){.edit-page,.edit-drop,.editor-btn{transition:none!important}}
+/* ===== Topbar mobile dua baris (PDF Sheet & Edit PDF) =====
+   Judul tetap punya kolom sendiri, aksi sekunder turun ke baris kedua
+   yang bisa digeser horizontal agar tidak menimpa judul atau tombol utama. */
+@media(max-width:640px){
+  .sheet-topbar,.edit-topbar{
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-areas:"back title primary" "secondary secondary secondary";
+    align-items:center;
+    gap:6px 8px;
+    padding:8px 12px;
+    padding-top:calc(8px + env(safe-area-inset-top));
+  }
+  .sheet-back-btn,.edit-back-btn{grid-area:back;justify-self:start;height:34px}
+  .sheet-title,.edit-title{grid-area:title;width:100%;min-width:0}
+  #sheetExport,#editSave{grid-area:primary;justify-self:end}
+  .sheet-actions,.edit-actions{display:contents}
+  .sheet-secondary-actions,.edit-secondary-actions{
+    grid-area:secondary;
+    display:flex;
+    align-items:center;
+    gap:6px;
+    min-width:0;
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+    padding:1px 0 2px;
+  }
+  .sheet-secondary-actions::-webkit-scrollbar,.edit-secondary-actions::-webkit-scrollbar{display:none}
+  .sheet-secondary-actions>*,.edit-secondary-actions>*{flex:0 0 auto}
+  .sheet-eyebrow,.edit-eyebrow{display:none}
+  .sheet-title-row{margin-top:0;flex-wrap:nowrap}
+  .sheet-name{width:100%;min-width:0;max-width:none;font-size:15px;padding:1px 4px}
+  .edit-title h2{margin:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sheet-dirty,.edit-dirty{display:none}
+  .sheet-actions .button-quiet,.sheet-actions .button-primary,
+  .edit-actions .button-quiet,.edit-actions .button-primary{height:34px;padding:0 10px;font-size:10px}
+  .sheet-secondary-actions .button-quiet,
+  .edit-secondary-actions .button-quiet{height:30px;font-size:10px}
+  /* Baris sekunder punya ruang sendiri: tampilkan label, bukan ikon pengganti. */
+  .sheet-secondary-actions .backup-history-btn,
+  .edit-secondary-actions .backup-history-btn{width:auto;min-width:0;font-size:10px;padding:0 10px;justify-content:center}
+  .sheet-secondary-actions .backup-history-btn::before,
+  .edit-secondary-actions .backup-history-btn::before{content:none}
+  #sheetVarsBtn{width:auto;font-size:10px;padding:0 10px}
+  #sheetVarsBtn::before{content:none}
+}
+@media(max-width:420px){
+  .sheet-topbar .sheet-back-btn,.edit-topbar .edit-back-btn{width:36px;min-width:36px;padding:0;font-size:0;justify-content:center}
+  .sheet-topbar .sheet-back-btn::before,.edit-topbar .edit-back-btn::before{content:'←';font-size:15px}
+  .sheet-name{font-size:14px}
+  .sheet-actions .button-quiet,.sheet-actions .button-primary,
+  .edit-actions .button-quiet,.edit-actions .button-primary,
+  .sheet-secondary-actions .button-quiet,
+  .edit-secondary-actions .button-quiet{height:32px;padding:0 8px;font-size:9.5px}
+}
+@media(max-width:360px){
+  .sheet-secondary-actions .button-quiet,
+  .edit-secondary-actions .button-quiet{font-size:9px;padding:0 7px}
+  #sheetExport{font-size:9px;padding:0 8px}
+}
 .editor-empty[hidden]{display:none}
 
 /* ===== Pengaturan tema kustom & dokumentasi pintasan ===== */
