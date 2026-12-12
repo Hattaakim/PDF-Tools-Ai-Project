@@ -1401,10 +1401,15 @@ const DOC_PAPER_SIZES={
 };
 const DOC_LAYOUT_DEFAULTS={paper:'a4',orientation:'portrait',marginTop:25.4,marginRight:25.4,marginBottom:25.4,marginLeft:25.4};
 const DOC_ZOOM_MIN=.6,DOC_ZOOM_MAX=2.4,DOC_ZOOM_STEP=.1;
-let docLayout={...DOC_LAYOUT_DEFAULTS},docZoom=1,docName='',docRulerVisible=false;
-function updateDocTitleLabel(){const el=document.getElementById('docTitleLabel');if(!el)return;const name=docName.trim();el.textContent=name||'Dokumen tanpa nama';el.classList.toggle('is-empty',!name);el.title=name?`${name} — nama file PDF`:'Nama file diminta saat membuat PDF atau menutup dokumen'}
-function docTitleValue(){return docName.trim()||'Dokumen baru'}
-function setDocTitle(value){docName=String(value==null?'':value).trim();updateDocTitleLabel();scheduleOfflineBackup('doc')}
+let docLayout={...DOC_LAYOUT_DEFAULTS},docZoom=1,docName='',docRulerVisible=false,docRibbonPinned=false;
+try{docRibbonPinned=localStorage.getItem('paperly.docRibbonPinned')==='1'}catch{}
+function updateDocNameField(){
+  const input=document.getElementById('docNameInput');
+  if(input&&document.activeElement!==input&&input.value!==docName)input.value=docName;
+  if(docName.trim()){const error=document.getElementById('docNameError');if(error){error.hidden=true;error.textContent=''}}
+}
+function docTitleValue(){return docName.trim()||'Dokumen'}
+function setDocTitle(value){docName=String(value==null?'':value).trim();updateDocNameField();scheduleOfflineBackup('doc')}
 const DOC_COLUMN_GAP_CSS='1.5em';
 const docMmToPt=mm=>Math.max(0,Number(mm)||0)*72/25.4;
 const docMmToCssPx=mm=>Math.max(0,Number(mm)||0)*96/25.4;
@@ -1426,7 +1431,7 @@ function resetDocZoomScroll(){const viewport=document.getElementById('docZoomVie
 let docZoomRaf=0,docZoomObserver=null;
 function scheduleDocLayout(){if(docZoomRaf)return;docZoomRaf=requestAnimationFrame(()=>{docZoomRaf=0;applyDocLayoutToPreview()})}
 function initDocZoomObserver(){const wrap=document.getElementById('docPages'),viewport=document.getElementById('docZoomViewport');if(!wrap||typeof ResizeObserver==='undefined')return;if(docZoomObserver)docZoomObserver.disconnect();docZoomObserver=new ResizeObserver(scheduleDocLayout);docZoomObserver.observe(wrap);if(viewport)docZoomObserver.observe(viewport)}
-function initDocLayout(){const wrap=document.getElementById('docBuilder');if(!wrap||wrap.dataset.layoutBound)return;wrap.dataset.layoutBound='1';syncDocLayoutControls();const toggle=document.getElementById('docLayoutToggle'),panel=document.getElementById('docLayoutPanel');if(toggle&&panel){toggle.addEventListener('click',()=>{const open=panel.hidden;panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));toggle.classList.toggle('active',open)})}panel&&panel.addEventListener('pointerdown',()=>{const range=docRangeInEditor();if(range)docLastRange=range.cloneRange()});const paper=document.getElementById('docPaper'),orientation=document.getElementById('docOrientation');if(paper)paper.addEventListener('change',()=>{docLayout.paper=paper.value;applyDocLayoutToPreview();resetDocZoomScroll()});if(orientation)orientation.addEventListener('change',()=>{docLayout.orientation=orientation.value;applyDocLayoutToPreview();resetDocZoomScroll()});[['docMarginTop','marginTop'],['docMarginRight','marginRight'],['docMarginBottom','marginBottom'],['docMarginLeft','marginLeft']].forEach(([id,key])=>{const input=document.getElementById(id);if(!input)return;input.addEventListener('change',()=>{const value=Math.max(5,Math.min(100,parseFloat(input.value)||DOC_LAYOUT_DEFAULTS[key]));docLayout[key]=value;input.value=String(value);applyDocLayoutToPreview()})});const columns=document.getElementById('docColumns');if(columns)columns.addEventListener('change',()=>applyDocColumns(columns.value));['docIndentLeft','docIndentFirst','docLineSpacing','docSpaceAfter','docLetterSpacing'].forEach(id=>{const input=document.getElementById(id);if(input)input.addEventListener('change',applyDocParagraphFormatting)});window.addEventListener('resize',applyDocLayoutToPreview);initDocZoomObserver();applyDocLayoutToPreview()}
+function initDocLayout(){const wrap=document.getElementById('docBuilder');if(!wrap||wrap.dataset.layoutBound)return;wrap.dataset.layoutBound='1';syncDocLayoutControls();const toggle=document.getElementById('docLayoutToggle'),panel=document.getElementById('docLayoutPanel');if(toggle&&panel){toggle.addEventListener('click',()=>{const open=panel.hidden;panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));toggle.classList.toggle('active',open)})}panel&&panel.addEventListener('pointerdown',()=>{const range=docRangeInEditor();if(range)docLastRange=range.cloneRange()});const paper=document.getElementById('docPaper'),orientation=document.getElementById('docOrientation');if(paper)paper.addEventListener('change',()=>{docLayout.paper=paper.value;applyDocLayoutToPreview();resetDocZoomScroll()});if(orientation)orientation.addEventListener('change',()=>{docLayout.orientation=orientation.value;applyDocLayoutToPreview();resetDocZoomScroll()});[['docMarginTop','marginTop'],['docMarginRight','marginRight'],['docMarginBottom','marginBottom'],['docMarginLeft','marginLeft']].forEach(([id,key])=>{const input=document.getElementById(id);if(!input)return;input.addEventListener('change',()=>{const value=Math.max(5,Math.min(100,parseFloat(input.value)||DOC_LAYOUT_DEFAULTS[key]));docLayout[key]=value;input.value=String(value);applyDocLayoutToPreview()})});document.querySelectorAll('#docWritePage [data-margin-preset]').forEach(button=>{button.addEventListener('click',()=>{const preset=button.dataset.marginPreset,value=preset==='narrow'?12.7:preset==='wide'?50.8:25.4;docLayout.marginTop=docLayout.marginRight=docLayout.marginBottom=docLayout.marginLeft=value;syncDocLayoutControls();applyDocLayoutToPreview();scheduleOfflineBackup('doc')})});const columns=document.getElementById('docColumns');if(columns)columns.addEventListener('change',()=>applyDocColumns(columns.value));['docIndentLeft','docIndentFirst','docLineSpacing','docSpaceAfter','docLetterSpacing'].forEach(id=>{const input=document.getElementById(id);if(input)input.addEventListener('change',applyDocParagraphFormatting)});window.addEventListener('resize',applyDocLayoutToPreview);initDocZoomObserver();applyDocLayoutToPreview()}
 function docRunCommand(cmd,value){
   const range=docRangeInEditor();
   if(range){
@@ -1438,8 +1443,8 @@ function docRunCommand(cmd,value){
   try{document.execCommand(cmd,false,value==null?null:value)}catch{}
   updateDocToolbarState();
 }
-function initDocBuilder(){const wrap=document.getElementById('docBuilder');if(!wrap||wrap.dataset.bound)return;wrap.dataset.bound='1';initDocLayout();initDocRibbon();wireDocEquations();wrap.querySelectorAll('[data-doczoom]').forEach(b=>b.addEventListener('click',()=>{b.blur();setDocZoom(docZoom+(Number(b.dataset.doczoom)||0)*DOC_ZOOM_STEP)}));const zoomFit=document.getElementById('docZoomFit');if(zoomFit)zoomFit.addEventListener('click',()=>{zoomFit.blur();setDocZoom(1);resetDocZoomScroll()});wrap.addEventListener('input',()=>{scheduleDocLayout()});const page0=wrap.querySelector('.doc-page');if(page0&&!page0.dataset.init){page0.dataset.init='1';page0.innerHTML='<h1>Judul dokumen</h1><p>Mulai menulis di sini — gunakan pita perintah untuk teks, rumus, gambar, tabel, dan penggaris.</p>'}
-updateDocTitleLabel();
+function initDocBuilder(){const wrap=document.getElementById('docBuilder');if(!wrap||wrap.dataset.bound)return;wrap.dataset.bound='1';const section=document.getElementById('docWritePage')||wrap;initDocLayout();initDocRibbon();initDocLabelObserver();wireDocEquations();section.querySelectorAll('[data-doczoom]').forEach(b=>b.addEventListener('click',()=>{b.blur();setDocZoom(docZoom+(Number(b.dataset.doczoom)||0)*DOC_ZOOM_STEP)}));const zoomFit=document.getElementById('docZoomFit');if(zoomFit)zoomFit.addEventListener('click',()=>{zoomFit.blur();setDocZoom(1);resetDocZoomScroll()});wrap.addEventListener('input',()=>{scheduleDocLayout();scheduleDocLabel();docRibbonAutoClose()});wrap.addEventListener('pointerdown',e=>{if(e.target.closest('.doc-page,.doc-zoom-viewport'))docRibbonAutoClose()});const page0=wrap.querySelector('.doc-page');if(page0&&!page0.dataset.init){page0.dataset.init='1';page0.innerHTML='<h1>Judul dokumen</h1><p>Mulai menulis di sini — gunakan pita perintah untuk teks, rumus, gambar, tabel, dan penggaris.</p>'}
+updateDocNameField();updateDocLabel();
 try{document.execCommand('styleWithCSS',false,false)}catch{}
 const docToolbar=wrap.querySelector('.doc-toolbar');
 if(docToolbar){
@@ -1454,12 +1459,12 @@ if(docToolbar){
     if(range)docLastRange=range.cloneRange();
   });
 }
-wrap.querySelectorAll('[data-cmd]').forEach(b=>b.addEventListener('click',()=>docRunCommand(b.dataset.cmd)));
-wrap.querySelectorAll('[data-block]').forEach(b=>b.addEventListener('click',()=>docRunCommand('formatBlock',b.dataset.block)));
+section.querySelectorAll('[data-cmd]').forEach(b=>b.addEventListener('click',()=>docRunCommand(b.dataset.cmd)));
+section.querySelectorAll('[data-block]').forEach(b=>b.addEventListener('click',()=>docRunCommand('formatBlock',b.dataset.block)));
 document.getElementById('docFont').addEventListener('change',e=>docRunCommand('fontName',e.target.value));
 document.getElementById('docColor').addEventListener('input',e=>docRunCommand('foreColor',e.target.value));
-wrap.querySelectorAll('[data-doc]').forEach(b=>b.addEventListener('click',()=>{hideDocImageBar();hideDocSheetBar();const a=b.dataset.doc;if(a==='equation')openDocEquationDialog();else if(a==='image')document.getElementById('docImageInput').click();else if(a==='sheet')insertDocSheet();else if(a==='font')document.getElementById('docFontFile').click();else if(a==='shortcuts')openShortcutDialog('doc');else if(a==='add-page'){const p=document.createElement('div');p.className='doc-page';p.contentEditable='true';p.innerHTML='<p></p>';document.getElementById('docPages').appendChild(p);updateDocLabel()}else if(a==='remove-page'){const all=document.querySelectorAll('.doc-page');if(all.length>1){all[all.length-1].remove();updateDocLabel()}}else if(a==='clear'){document.querySelectorAll('.doc-page').forEach((p,i)=>p.innerHTML=i?'<p></p>':'<p></p>')}}));
-wrap.querySelectorAll('[data-dsize]').forEach(b=>b.addEventListener('click',()=>applyDocFontSize((parseInt(document.getElementById('docSizePx').value)||14)+parseInt(b.dataset.dsize))));
+section.querySelectorAll('[data-doc]').forEach(b=>b.addEventListener('click',()=>{hideDocImageBar();hideDocSheetBar();const a=b.dataset.doc;if(a==='equation')openDocEquationDialog();else if(a==='image')document.getElementById('docImageInput').click();else if(a==='sheet')insertDocSheet();else if(a==='font')document.getElementById('docFontFile').click();else if(a==='shortcuts')openShortcutDialog('doc');else if(a==='add-page'){const p=document.createElement('div');p.className='doc-page';p.contentEditable='true';p.innerHTML='<p></p>';document.getElementById('docPages').appendChild(p);updateDocLabel()}else if(a==='remove-page'){const all=document.querySelectorAll('.doc-page');if(all.length>1){all[all.length-1].remove();updateDocLabel()}}else if(a==='clear'){document.querySelectorAll('.doc-page').forEach((p,i)=>p.innerHTML=i?'<p></p>':'<p></p>')}}));
+section.querySelectorAll('[data-dsize]').forEach(b=>b.addEventListener('click',()=>applyDocFontSize((parseInt(document.getElementById('docSizePx').value)||14)+parseInt(b.dataset.dsize))));
 document.getElementById('docSizePx').addEventListener('change',e=>applyDocFontSize(parseInt(e.target.value)));
 document.getElementById('docFontFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;await loadDocFont(f)});
 document.getElementById('docImageInput').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;insertDocImage(await readDocImage(f))});
@@ -1511,47 +1516,99 @@ function wireDocSheetObjects(){const wrap=document.getElementById('docPages');if
 function selectDocSheet(tb){hideDocImageBar();hideDocSheetBar();docSheetSelected=tb;tb.classList.add('doc-sheet-selected');const bar=document.createElement('div');bar.className='doc-img-bar doc-sheet-bar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Alat tabel');bar.innerHTML=`<span class="doc-sheet-handle" data-sheetact="drag" title="Seret untuk memindah tabel" aria-label="Seret untuk memindah tabel">⠿</span><button type="button" data-sheetact="add-row" title="Tambah baris">+ Baris</button><button type="button" data-sheetact="add-col" title="Tambah kolom">+ Kolom</button><button type="button" data-sheetact="del-row" title="Hapus baris terakhir">− Baris</button><button type="button" data-sheetact="del-col" title="Hapus kolom terakhir">− Kolom</button><button type="button" data-sheetact="up" title="Pindah ke atas">↑</button><button type="button" data-sheetact="down" title="Pindah ke bawah">↓</button><button type="button" data-sheetact="remove" title="Hapus tabel">Hapus</button>`;bar.addEventListener('mousedown',e=>{if(e.target.dataset&&e.target.dataset.sheetact==='drag'){docSheetDrag=tb;tb.draggable='true'}});bar.addEventListener('click',e=>{const b=e.target.closest('[data-sheetact]');if(!b||b.dataset.sheetact==='drag')return;e.preventDefault();const act=b.dataset.sheetact;hideDocSheetBar();if(act==='remove'){tb.remove();return}if(act==='add-row'){const src=tb.rows[tb.rows.length-1],nr=tb.insertRow();[...src.cells].forEach(()=>nr.insertCell())}else if(act==='add-col'){[...tb.rows].forEach(r=>r.insertCell())}else if(act==='del-row'){if(tb.rows.length>1)tb.deleteRow(-1)}else if(act==='del-col'){if(tb.rows[0].cells.length>1)[...tb.rows].forEach(r=>r.deleteCell(-1))}else if(act==='up'){const prev=tb.previousElementSibling;if(prev)tb.parentNode.insertBefore(tb,prev)}else if(act==='down'){const next=tb.nextElementSibling;if(next)next.parentNode.insertBefore(tb,next)}selectDocSheet(tb)});document.body.appendChild(bar);docSheetBar=bar;positionDocSheetBar()}
 function positionDocSheetBar(){if(!docSheetBar||!docSheetSelected)return;const r=docSheetSelected.getBoundingClientRect();if(!r.width){hideDocSheetBar();return}const bw=docSheetBar.offsetWidth,bh=docSheetBar.offsetHeight;docSheetBar.style.left=Math.max(8,Math.min(window.innerWidth-bw-8,r.left))+'px';docSheetBar.style.top=Math.max(8,r.top-bh-8)+'px'}
 function hideDocSheetBar(){if(docSheetSelected)docSheetSelected.classList.remove('doc-sheet-selected');docSheetSelected=null;if(docSheetBar){docSheetBar.remove();docSheetBar=null}if(docSheetDrag){docSheetDrag.draggable='false';docSheetDrag=null}}
-function updateDocLabel(){const l=document.getElementById('docPageLabel');if(l)l.textContent=`${document.querySelectorAll('.doc-page').length} halaman`}
+let docLabelRaf=0,docLabelObserver=null;
+function scheduleDocLabel(){if(docLabelRaf)return;docLabelRaf=requestAnimationFrame(()=>{docLabelRaf=0;updateDocLabel()})}
+function docWordCount(){
+  let total=0;
+  document.querySelectorAll('.doc-page').forEach(page=>{
+    const clone=page.cloneNode(true);
+    clone.querySelectorAll('.doc-eq').forEach(eq=>eq.replaceWith(document.createTextNode(' rumus ')));
+    clone.querySelectorAll('img,script,style').forEach(el=>el.remove());
+    const text=clone.textContent.replace(/\u200B/g,' ').replace(/\s+/g,' ').trim();
+    if(text)total+=text.split(' ').filter(Boolean).length;
+  });
+  return total;
+}
+function updateDocLabel(){
+  const pageLabel=document.getElementById('docPageLabel');
+  const wordLabel=document.getElementById('docWordLabel');
+  if(pageLabel)pageLabel.textContent=`${document.querySelectorAll('.doc-page').length} halaman`;
+  if(wordLabel)wordLabel.textContent=`${docWordCount()} kata`;
+}
+function initDocLabelObserver(){
+  const pages=document.getElementById('docPages');
+  if(!pages||typeof MutationObserver==='undefined'||docLabelObserver)return;
+  docLabelObserver=new MutationObserver(scheduleDocLabel);
+  docLabelObserver.observe(pages,{childList:true,characterData:true,subtree:true});
+}
 function updateDocToolbarState(){
   document.querySelectorAll('[data-cmd]').forEach(b=>{try{b.classList.toggle('active',document.queryCommandState(b.dataset.cmd))}catch{}});
   const block=document.getElementById('docBlock');
   if(block){try{const raw=String(document.queryCommandValue('formatBlock')||'p').replace(/[<>]/g,'').toUpperCase();const map={P:'P',H1:'H1',H2:'H2',H3:'H3',H4:'H3'};if(map[raw])block.value=map[raw]}catch{}}
 }
 /* ===== Pita perintah, penggaris, dan rumus Pembuat PDF ===== */
+function setDocRibbonTab(tab){
+  const ribbon=document.getElementById('docRibbon');
+  if(!ribbon||!tab)return;
+  ribbon.dataset.ribbonTab=tab;
+  ribbon.querySelectorAll('.doc-ribbon-tab').forEach(btn=>{
+    const on=btn.dataset.ribbonTab===tab;
+    btn.classList.toggle('active',on);
+    btn.setAttribute('aria-selected',String(on));
+    btn.tabIndex=on?0:-1;
+  });
+  ribbon.querySelectorAll('.doc-ribbon-panel').forEach(panel=>panel.classList.toggle('active',panel.dataset.ribbonPanel===tab));
+  if(docRulerVisible)scheduleDocRulerUpdate();
+}
+function setDocRibbonCollapsed(collapsed){
+  const ribbon=document.getElementById('docRibbon'),toggle=document.getElementById('docRibbonToggle');
+  if(!ribbon)return;
+  ribbon.classList.toggle('collapsed',!!collapsed);
+  if(toggle){
+    const open=!collapsed;
+    toggle.setAttribute('aria-expanded',String(open));
+    toggle.title=open?'Sembunyikan pita perintah':'Tampilkan pita perintah';
+    toggle.setAttribute('aria-label',toggle.title);
+  }
+  if(docRulerVisible)scheduleDocRulerUpdate();
+}
+function docRibbonAutoClose(){
+  if(docRibbonPinned)return;
+  const ribbon=document.getElementById('docRibbon');
+  if(ribbon&&!ribbon.classList.contains('collapsed'))setDocRibbonCollapsed(true);
+}
+function setDocRibbonPinned(pinned){
+  docRibbonPinned=!!pinned;
+  const btn=document.getElementById('docRibbonPin');
+  if(btn){
+    btn.setAttribute('aria-pressed',String(docRibbonPinned));
+    btn.title=docRibbonPinned?'Lepas sematan pita perintah':'Sematkan pita perintah';
+    btn.setAttribute('aria-label',btn.title);
+  }
+  try{localStorage.setItem('paperly.docRibbonPinned',docRibbonPinned?'1':'0')}catch{}
+  if(docRibbonPinned)setDocRibbonCollapsed(false);
+}
 function initDocRibbon(){
   const ribbon=document.getElementById('docRibbon');
   if(!ribbon||ribbon.dataset.ribbonBound)return;
   ribbon.dataset.ribbonBound='1';
-  const activate=tab=>{
-    if(!tab)return;
-    ribbon.dataset.ribbonTab=tab;
-    ribbon.querySelectorAll('.doc-ribbon-tab').forEach(btn=>{
-      const on=btn.dataset.ribbonTab===tab;
-      btn.classList.toggle('active',on);
-      btn.setAttribute('aria-selected',String(on));
-      btn.tabIndex=on?0:-1;
-    });
-    ribbon.querySelectorAll('.doc-ribbon-panel').forEach(panel=>panel.classList.toggle('active',panel.dataset.ribbonPanel===tab));
-    if(docRulerVisible)scheduleDocRulerUpdate();
-  };
   ribbon.querySelectorAll('.doc-ribbon-tab').forEach(btn=>{
-    btn.addEventListener('click',()=>activate(btn.dataset.ribbonTab));
+    btn.addEventListener('click',()=>{setDocRibbonTab(btn.dataset.ribbonTab);setDocRibbonCollapsed(false)});
     btn.addEventListener('keydown',e=>{
       if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
       e.preventDefault();
       const tabs=[...ribbon.querySelectorAll('.doc-ribbon-tab')],idx=tabs.indexOf(btn),next=tabs[(idx+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length];
-      if(next){next.focus();activate(next.dataset.ribbonTab)}
+      if(next){next.focus();setDocRibbonTab(next.dataset.ribbonTab);setDocRibbonCollapsed(false)}
     });
   });
   const toggle=document.getElementById('docRibbonToggle');
   if(toggle)toggle.addEventListener('click',()=>{
     toggle.blur();
-    const collapsed=ribbon.classList.toggle('collapsed');
-    toggle.setAttribute('aria-expanded',String(!collapsed));
-    toggle.title=collapsed?'Tampilkan pita perintah':'Sembunyikan pita perintah';
-    toggle.setAttribute('aria-label',toggle.title);
-    if(docRulerVisible)scheduleDocRulerUpdate();
+    setDocRibbonCollapsed(!ribbon.classList.contains('collapsed'));
   });
+  const pin=document.getElementById('docRibbonPin');
+  if(pin)pin.addEventListener('click',()=>{pin.blur();setDocRibbonPinned(!docRibbonPinned)});
+  setDocRibbonPinned(docRibbonPinned);
   ribbon.addEventListener('mousedown',e=>{
     const range=docRangeInEditor();
     if(range)docLastRange=range.cloneRange();
@@ -1562,6 +1619,18 @@ function initDocRibbon(){
     const range=docRangeInEditor();
     if(range)docLastRange=range.cloneRange();
   });
+  const panels=document.getElementById('docRibbonPanels');
+  if(panels){
+    panels.addEventListener('click',e=>{
+      const control=e.target.closest('button,select');
+      if(!control||control.id==='docExport')return;
+      if(!docRibbonPinned)setTimeout(docRibbonAutoClose,140);
+    });
+    panels.addEventListener('change',e=>{
+      if(!e.target.closest('select')||docRibbonPinned)return;
+      setTimeout(docRibbonAutoClose,140);
+    });
+  }
   document.getElementById('docBlock')?.addEventListener('change',e=>docRunCommand('formatBlock',e.target.value));
   ['docRulerToggle','docRulerToggleLayout'].forEach(id=>{
     const btn=document.getElementById(id);
@@ -1574,7 +1643,7 @@ function initDocRibbon(){
     viewport.dataset.rulerBound='1';
     viewport.addEventListener('scroll',()=>{if(docRulerVisible)scheduleDocRulerUpdate()},{passive:true});
   }
-  activate(ribbon.querySelector('.doc-ribbon-tab.active')?.dataset.ribbonTab||'home');
+  setDocRibbonTab(ribbon.querySelector('.doc-ribbon-tab.active')?.dataset.ribbonTab||'home');
   if(docRulerVisible)scheduleDocRulerUpdate();
 }
 function setDocRulerVisible(show){
@@ -2696,11 +2765,9 @@ function initStoragePage(){
   if(location.hash==='#storage')renderStoragePage();
 }
 /* ===== Halaman tulis khusus Pembuat PDF ===== */
-let docLeaveReturnFocus=null,docExportToken=0,docNameIntent=null,docNameReturnFocus=null;
-function openDocPage(){closeOtherWorkspaces('doc');initDocBuilder();const pg=document.getElementById('docWritePage');pg.classList.add('open');pg.setAttribute('aria-hidden','false');document.body.classList.add('doc-writing');updateDocTitleLabel();applyDocLayoutToPreview();docUpdateRuler();document.getElementById('docError').classList.remove('show');setTimeout(()=>{const p=document.querySelector('.doc-page');if(p)p.focus({preventScroll:true})},60)}
-function openDocLeaveDialog(){const dlg=document.getElementById('docLeaveDialog');if(!dlg||dlg.classList.contains('open'))return;hideDocImageBar();hideDocSheetBar();docLeaveReturnFocus=document.activeElement;dlg.classList.add('open');dlg.setAttribute('aria-hidden','false');requestAnimationFrame(()=>document.getElementById('docLeaveCancel').focus())}
-function closeDocLeaveDialog(restoreFocus=true){const dlg=document.getElementById('docLeaveDialog');if(!dlg||!dlg.classList.contains('open'))return;dlg.classList.remove('open');dlg.setAttribute('aria-hidden','true');const target=docLeaveReturnFocus;docLeaveReturnFocus=null;if(restoreFocus&&target&&document.contains(target)){try{target.focus({preventScroll:true})}catch{}}}
-function closeDocPage(){closeDocLeaveDialog(false);closeDocNameDialog(false);closeDocEquationDialog(false);const pg=document.getElementById('docWritePage');pg.classList.remove('open');pg.setAttribute('aria-hidden','true');document.body.classList.remove('doc-writing');hideDocImageBar();hideDocSheetBar()}
+let docExportToken=0;
+function openDocPage(){closeOtherWorkspaces('doc');initDocBuilder();const pg=document.getElementById('docWritePage');pg.classList.add('open');pg.setAttribute('aria-hidden','false');document.body.classList.add('doc-writing');updateDocNameField();applyDocLayoutToPreview();docUpdateRuler();updateDocLabel();document.getElementById('docError').classList.remove('show');setTimeout(()=>{const p=document.querySelector('.doc-page');if(p)p.focus({preventScroll:true})},60)}
+function closeDocPage(){closeDocEquationDialog(false);const pg=document.getElementById('docWritePage');pg.classList.remove('open');pg.setAttribute('aria-hidden','true');document.body.classList.remove('doc-writing');hideDocImageBar();hideDocSheetBar()}
 function setDocProgress(p,label){const bar=document.getElementById('docProgress'),fill=document.getElementById('docProgressFill'),lbl=document.getElementById('docProgressLabel');if(!bar)return;bar.classList.add('show');bar.setAttribute('aria-hidden','false');if(lbl){lbl.textContent=label||'';lbl.classList.toggle('show',!!label)}if(p==null||isNaN(p)){fill.classList.add('indeterminate');fill.style.width='100%';bar.removeAttribute('aria-valuenow')}else{fill.classList.remove('indeterminate');const v=Math.max(2,Math.min(100,p));fill.style.width=v+'%';bar.setAttribute('aria-valuenow',String(Math.round(v)))}}
 function hideDocProgress(){const bar=document.getElementById('docProgress');if(!bar)return;bar.classList.remove('show');bar.setAttribute('aria-hidden','true');bar.removeAttribute('aria-valuenow');const fill=document.getElementById('docProgressFill');if(fill){fill.classList.remove('indeterminate');fill.style.width='0%'}const lbl=document.getElementById('docProgressLabel');if(lbl){lbl.textContent='';lbl.classList.remove('show')}}
 function docNameValidationError(value){
@@ -2710,63 +2777,42 @@ function docNameValidationError(value){
   if(/[\\/:*?"<>|]/.test(raw))return 'Nama tidak boleh memuat karakter \\ / : * ? " < > |.';
   return '';
 }
-function openDocNameDialog(intent){
-  const dialog=document.getElementById('docNameDialog');
-  if(!dialog)return;
-  docNameIntent=intent==='leave'?'leave':'export';
-  docNameReturnFocus=document.activeElement;
+function focusDocNameField(message){
+  setDocRibbonTab('file');
+  setDocRibbonCollapsed(false);
   const input=document.getElementById('docNameInput');
-  if(input)input.value=docName||'';
-  const title=document.getElementById('docNameTitle');
-  if(title)title.textContent=docNameIntent==='leave'?'Beri nama sebelum menutup':'Beri nama dokumen';
-  const copy=document.getElementById('docNameCopy');
-  if(copy)copy.textContent=docNameIntent==='leave'?'Nama file wajib diisi agar dokumen mudah ditemukan saat dipulihkan.':'Nama file wajib diisi sebelum PDF dibuat.';
-  const confirm=document.getElementById('docNameConfirm');
-  if(confirm)confirm.innerHTML=docNameIntent==='leave'?'<span>Simpan &amp; kembali</span><span>←</span>':'<span>Buat PDF</span><span>↗</span>';
   const error=document.getElementById('docNameError');
-  if(error){error.hidden=true;error.textContent=''}
-  document.getElementById('docError').classList.remove('show');
-  dialog.classList.add('open');
-  dialog.setAttribute('aria-hidden','false');
+  if(error){error.textContent=message;error.hidden=false}
+  const general=document.getElementById('docError');
+  if(general)general.classList.remove('show');
   requestAnimationFrame(()=>{if(input){input.focus();input.select()}});
-}
-function closeDocNameDialog(restoreFocus=true){
-  const dialog=document.getElementById('docNameDialog');
-  if(!dialog||!dialog.classList.contains('open'))return;
-  dialog.classList.remove('open');
-  dialog.setAttribute('aria-hidden','true');
-  const target=docNameReturnFocus;
-  docNameReturnFocus=null;
-  if(restoreFocus&&target&&document.contains(target)){try{target.focus({preventScroll:true})}catch{}}
-}
-function confirmDocName(){
-  const input=document.getElementById('docNameInput');
-  if(!input)return;
-  const raw=input.value.trim(),message=docNameValidationError(raw);
-  if(message){
-    const error=document.getElementById('docNameError');
-    if(error){error.textContent=message;error.hidden=false}
-    input.focus();
-    return;
-  }
-  const intent=docNameIntent;
-  setDocTitle(raw);
-  closeDocNameDialog(false);
-  if(intent==='leave')openDocLeaveDialog();
-  else runDocExport();
 }
 function requestDocExport(){
   const error=document.getElementById('docError');
+  const nameError=docNameValidationError(docName);
+  if(nameError){
+    focusDocNameField(nameError);
+    showToast(nameError);
+    return;
+  }
   if(docIsEmpty()){
+    setDocRibbonTab('file');
+    setDocRibbonCollapsed(false);
     if(error){error.textContent='Dokumen masih kosong. Tulis sesuatu terlebih dahulu sebelum membuat PDF.';error.classList.add('show')}
     showToast('Dokumen masih kosong. Tulis sesuatu dahulu sebelum membuat PDF.');
     return;
   }
   if(error)error.classList.remove('show');
-  openDocNameDialog('export');
+  runDocExport();
 }
-function requestDocLeave(){
-  openDocNameDialog('leave');
+async function exitDocPage(){
+  const name=docName.trim();
+  hideDocImageBar();hideDocSheetBar();
+  const timer=offlineTimers.get('doc');
+  if(timer){clearTimeout(timer);offlineTimers.delete('doc')}
+  try{await offlineSave('doc')}catch{}
+  closeDocPage();
+  showToast(name?`Dokumen "${name}" ditutup dan tersimpan.`:'Dokumen ditutup dan tersimpan di tab ini.');
 }
 async function runDocExport(){
   const button=document.getElementById('docExport');
@@ -2778,13 +2824,15 @@ async function runDocExport(){
   document.getElementById('docError').classList.remove('show');
   setDocProgress(null,'Menyiapkan…');
   try{
-    const name=docTitleValue();
+    const name=docName.trim();
     performDownload(await exportDocToPdf(f=>setDocProgress(25+f*.65,'Merakit halaman PDF…')),`${sanitizeFileStem(name,'dokumen')}.pdf`);
     setDocProgress(100,'✓ PDF siap diunduh');
-    showToast(`PDF "${name}" selesai dibuat. Halaman tetap terbuka — tutup lewat tombol Kembali.`);
+    showToast(`PDF "${name}" selesai dibuat.`);
     setTimeout(()=>{if(token===docExportToken)hideDocProgress()},1600);
   }catch(error){
     hideDocProgress();
+    setDocRibbonTab('file');
+    setDocRibbonCollapsed(false);
     const el=document.getElementById('docError');
     el.textContent=error.message||'Terjadi kesalahan saat membuat PDF.';
     el.classList.add('show');
@@ -2794,21 +2842,26 @@ async function runDocExport(){
     button.innerHTML='<span>Buat PDF</span><span>↗</span>';
   }
 }
-document.getElementById('docBackBtn').addEventListener('click',requestDocLeave);
-document.getElementById('docLeaveCancel').addEventListener('click',()=>closeDocLeaveDialog());
-document.getElementById('docLeaveConfirm').addEventListener('click',()=>{const label=docName?`Dokumen "${docName}"`:'Dokumen';closeDocPage();showToast(`${label} ditutup. Dokumen tetap tersimpan di tab ini.`)});
-document.getElementById('docLeaveDialog').addEventListener('click',e=>{if(e.target===e.currentTarget)closeDocLeaveDialog()});
-document.getElementById('docLeaveDialog').addEventListener('keydown',e=>{if(e.key!=='Tab')return;const focusable=[...e.currentTarget.querySelectorAll('button:not(:disabled)')];if(!focusable.length)return;const first=focusable[0],last=focusable[focusable.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}});
+document.getElementById('docBackBtn').addEventListener('click',exitDocPage);
 document.getElementById('docExport').addEventListener('click',requestDocExport);
-document.getElementById('docNameInput').addEventListener('input',()=>{const error=document.getElementById('docNameError');if(error){error.hidden=true;error.textContent=''}});
-document.getElementById('docNameInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();confirmDocName()}});
-document.getElementById('docNameCancel').addEventListener('click',()=>closeDocNameDialog());
-document.getElementById('docNameConfirm').addEventListener('click',confirmDocName);
-document.getElementById('docNameDialog').addEventListener('click',e=>{if(e.target===e.currentTarget)closeDocNameDialog()});
-document.getElementById('docNameDialog').addEventListener('keydown',e=>{
-  if(e.key==='Escape'){e.preventDefault();closeDocNameDialog();return}
-  trapDialogFocus(e.currentTarget,e);
-});
+const docNameInput=document.getElementById('docNameInput');
+if(docNameInput){
+  docNameInput.addEventListener('input',()=>{
+    docName=docNameInput.value;
+    const error=document.getElementById('docNameError');
+    if(error){error.hidden=true;error.textContent=''}
+    const general=document.getElementById('docError');
+    if(general)general.classList.remove('show');
+    scheduleOfflineBackup('doc');
+  });
+  docNameInput.addEventListener('blur',()=>{
+    const trimmed=docNameInput.value.trim();
+    if(trimmed!==docNameInput.value)docNameInput.value=trimmed;
+    setDocTitle(trimmed);
+  });
+  docNameInput.addEventListener('focus',()=>setDocRibbonCollapsed(false));
+  docNameInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();requestDocExport()}});
+}
 document.getElementById('docEquationInput').addEventListener('input',docEqUpdatePreview);
 document.querySelectorAll('[data-eq-template]').forEach(button=>button.addEventListener('click',()=>{
   const input=document.getElementById('docEquationInput');
@@ -3091,7 +3144,7 @@ if(run!==processRun)return;if(previewReady)showToast('PDF hasil siap diperiksa. 
 
 document.addEventListener('click',e=>{const brand=e.target.closest('.brand,.topbar-brand');if(!brand)return;brand.classList.remove('logo-click');void brand.offsetWidth;brand.classList.add('logo-click')});
 document.addEventListener('animationend',e=>{if(e.animationName!=='logo-pop')return;const brand=e.target.closest('.brand.logo-click,.topbar-brand.logo-click');if(brand)brand.classList.remove('logo-click')});
-document.getElementById('modalAction').addEventListener('click',processTool);document.getElementById('modalClose').addEventListener('click',requestCloseModal);document.getElementById('modalCancel').addEventListener('click',requestCloseModal);modal.addEventListener('click',e=>{if(e.target===modal)requestCloseModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.getElementById('shortcutDialog')?.classList.contains('open')){e.preventDefault();closeShortcutDialog();return}if(document.getElementById('themeSettings')?.classList.contains('open')){e.preventDefault();closeThemeSettings();return}if(sidebarOpen){setSidebarOpen(false,{restoreFocus:true});return}if(document.getElementById('editorLeaveDialog').classList.contains('open')){e.preventDefault();closeEditorLeaveDialog();return}if(document.getElementById('backupHistory')?.classList.contains('open')){e.preventDefault();closeBackupHistory();return}if(editPageIsOpen()){e.preventDefault();if(editorHasChanges())openEditorLeaveDialog(()=>closeEditPage());else closeEditPage();return}if(document.getElementById('sheetLeaveDialog').classList.contains('open')){e.preventDefault();closeSheetLeaveDialog();return}if(document.getElementById('sheetPage').classList.contains('open')){e.preventDefault();openSheetLeaveDialog();return}if(document.getElementById('docEquationDialog')?.classList.contains('open')){e.preventDefault();closeDocEquationDialog();return}if(document.getElementById('docNameDialog')?.classList.contains('open')){e.preventDefault();closeDocNameDialog();return}if(document.getElementById('docLeaveDialog').classList.contains('open')){e.preventDefault();closeDocLeaveDialog();return}if(document.getElementById('docWritePage').classList.contains('open')){e.preventDefault();requestDocLeave();return}requestCloseModal()}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.getElementById('toolSearch').focus()}});
+document.getElementById('modalAction').addEventListener('click',processTool);document.getElementById('modalClose').addEventListener('click',requestCloseModal);document.getElementById('modalCancel').addEventListener('click',requestCloseModal);modal.addEventListener('click',e=>{if(e.target===modal)requestCloseModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.getElementById('shortcutDialog')?.classList.contains('open')){e.preventDefault();closeShortcutDialog();return}if(document.getElementById('themeSettings')?.classList.contains('open')){e.preventDefault();closeThemeSettings();return}if(sidebarOpen){setSidebarOpen(false,{restoreFocus:true});return}if(document.getElementById('editorLeaveDialog').classList.contains('open')){e.preventDefault();closeEditorLeaveDialog();return}if(document.getElementById('backupHistory')?.classList.contains('open')){e.preventDefault();closeBackupHistory();return}if(editPageIsOpen()){e.preventDefault();if(editorHasChanges())openEditorLeaveDialog(()=>closeEditPage());else closeEditPage();return}if(document.getElementById('sheetLeaveDialog').classList.contains('open')){e.preventDefault();closeSheetLeaveDialog();return}if(document.getElementById('sheetPage').classList.contains('open')){e.preventDefault();openSheetLeaveDialog();return}if(document.getElementById('docEquationDialog')?.classList.contains('open')){e.preventDefault();closeDocEquationDialog();return}if(document.getElementById('docWritePage').classList.contains('open')){e.preventDefault();const ribbon=document.getElementById('docRibbon');if(ribbon&&!ribbon.classList.contains('collapsed')){setDocRibbonCollapsed(true);return}exitDocPage();return}requestCloseModal()}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.getElementById('toolSearch').focus()}});
 document.getElementById('editorLeaveCancel').addEventListener('click',()=>closeEditorLeaveDialog());
 document.getElementById('editorLeaveConfirm').addEventListener('click',()=>{const nextAction=closeEditorLeaveDialog(false);editor.items={};editor.selected=null;redrawEditorInk();updateEditorChrome();if(nextAction)nextAction();else if(editPageIsOpen())closeEditPage();else closeModal(false)});
 document.getElementById('editorLeaveDialog').addEventListener('click',e=>{if(e.target===e.currentTarget)closeEditorLeaveDialog()});
@@ -5139,7 +5192,7 @@ async function offlineCapture(kind){
       if(!page||!page.classList.contains('open'))return null;
       const pages=[...document.querySelectorAll('#docPages .doc-page')].map(el=>el.innerHTML);
       if(!pages.length)return null;
-      const title=docTitleValue(),name=docName||'Dokumen tanpa nama';
+      const title=docTitleValue(),name=docName||'Dokumen';
       return {pages,title,name,docName,docKey:`doc:${docName||'Dokumen baru'}`,layout:{...docLayout},zoom:docZoom,ruler:docRulerVisible,fonts:docCustomFonts.map(font=>({label:font.label,family:font.family,bytes:font.bytes.slice()}))};
     }
     if(kind==='sheet'){

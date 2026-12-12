@@ -317,3 +317,33 @@ Tanggal: 7 Desember 2026
 - CSS baru `.theme-picker-*`, `.theme-spectrum`, `.theme-suggestion*`, `.storage-hero`, `.storage-overview`, `.storage-stat`, `.storage-card-grid`, `.storage-tree-panel`, `.storage-tree-root`, `.storage-tree-branch`, `.storage-tree-fields`, `.storage-tree-data`, responsif, plus padanan mode gelap dan tema kustom `--th-*`.
 - Cache service worker dan query aset dinaikkan ke `paperly-ui-v62`, `app.js?v=62`, `styles.css?v=62`; `PRECACHE` lama `v59` disesuaikan.
 - Ambiguitas: saran disiapkan sebagai palet saran dasar yang diacak dinamis dan urutan terakhir disimpan; bukan meminta lima warna manual lagi. Karena satu halaman Penyimpanan tidak sedang di modal, sumber cadangan tetap IndexedDB yang ada dan reset menyediakan tingkat tema/cadangan/semua, tanpa menambah level aksi reset tambahan.
+
+## Pembaruan — Perombakan Pita Perintah Pembuat PDF (12 Desember 2026)
+
+Cabang: `opencode/49039961000`
+Lingkungan: Chromium headless (Puppeteer), server lokal `http://127.0.0.1:8123`.
+
+### Perubahan yang diuji
+- Pita perintah bertab **File**, **Beranda**, **Sisipkan**, **Tata Letak**, dan **Tampilan** menempel penuh di atas layar; bilah atas lama dihapus.
+- Tombol **pin**, **sembunyikan/tampilkan**, dan **Keluar** berada di pita tanpa halaman. Saat tidak di-pin, pita menutup otomatis setelah perintah atau saat pengguna kembali menulis; status pin disimpan di `localStorage`.
+- Tab **File** memuat kolom **Nama dokumen**, **Riwayat backup**, dan **Buat PDF**. Nama wajib diisi sebelum ekspor; kolom nama difokuskan dengan pesan kesalahan inline, tanpa dialog nama terpisah.
+- Tombol **Keluar** menutup dokumen langsung tanpa dialog, setelah menyimpan backup perangkat.
+- Grup **Gaya** digabung menjadi **Sunting & Gaya** (urungkan/ulangi, gaya paragraf, perataan, daftar, hapus format) agar tidak ada ruang kosong; unggah font dipindah ke grup **Huruf**.
+- Widget status kiri bawah diperkecil dan menampilkan **jumlah halaman** serta **jumlah kata** dinamis; rumus `doc-eq` dihitung satu kata.
+
+### Hasil
+| Pengujian | Hasil |
+| --- | --- |
+| Perilaku pita desktop (tab, pin, auto-tutup, File, nama wajib, status, keluar) | **24/24 lulus** |
+| Ekspor PDF dari nama inline, unduhan, validitas PDF, pemulihan backup, status pin | **12/12 lulus** |
+| Regresi penggaris, dialog rumus, tema gelap, Escape dua tahap | **10/10 lulus** |
+| Kontrol pita (tebal, ukuran huruf, zoom, tambah halaman, pintasan, preset margin) | **7/7 lulus** |
+| Responsif 390×844 dan 360×740 (overflow, pita penuh, status, File, collapse) | **26/26 lulus** |
+| `node --check app.js` dan `node --check sw.js` | **lulus** |
+| Error JavaScript / console error | **tidak ada** |
+
+### Catatan implementasi
+- `docRibbonPinned`, `setDocRibbonPinned()`, `setDocRibbonCollapsed()`, `setDocRibbonTab()`, `docRibbonAutoClose()`, `focusDocNameField()`, `docWordCount()`, `initDocLabelObserver()`, `exitDocPage()`.
+- Kontrol pita diikat pada cakupan `#docWritePage` karena pita kini berada di luar `#docBuilder`.
+- Cache dinaikkan ke `paperly-ui-v93`, `app.js?v=93`, dan `styles.css?v=93`.
+- Ambiguitas diselesaikan dengan asumsi: pin bersifat permanen sampai dilepas; auto-tutup terjadi setelah perintah dijalankan atau saat pengguna menyentuh dokumen; nama diisi inline di tab File; keluar langsung tanpa dialog tetapi tetap menyimpan backup; hitungan kata mencakup paragraf, judul, daftar, dan tabel, dengan setiap rumus dihitung satu kata.
