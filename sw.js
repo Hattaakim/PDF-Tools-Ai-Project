@@ -1,6 +1,6 @@
 /* Paperly — cache aset antarmuka untuk pemakaian offline.
    Dokumen pengguna tidak disimpan di sini; salinan dokumen ada di IndexedDB (lihat app.js). */
-const CACHE_NAME='paperly-ui-v91';
+const CACHE_NAME='paperly-ui-v92';
 const MAX_ENTRIES=120;
 const MAX_AGE=30*24*60*60*1000;
 
@@ -8,9 +8,10 @@ const PRECACHE=[
   './','./index.html','./favicon.svg','./manifest.webmanifest',
   './icons/icon-192.png','./icons/icon-512.png',
   './icons/icon-maskable-192.png','./icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png','./styles.css?v=91','./app.js?v=91',
+  './icons/apple-touch-icon.png','./styles.css?v=92','./app.js?v=92',
   './vendor/pdf-lib.min.js','./vendor/pdf-lib-cantoo.min.js','./vendor/pdf.min.js',
   './vendor/pdf.worker.min.js','./vendor/fflate.js','./vendor/fontkit.umd.min.js',
+  './vendor/DejaVuSans.ttf','./vendor/DejaVuSans-Bold.ttf','./vendor/DEJAVU-LICENSE.txt',
   './vendor/sql-wasm.js','./vendor/sql-wasm.wasm','./vendor/srgb.icc',
   './vendor/qpdf-wasm/index.js','./vendor/qpdf-wasm/api.js','./vendor/qpdf-wasm/engine.js',
   './vendor/qpdf-wasm/errors.js','./vendor/qpdf-wasm/inline-executor.js','./vendor/qpdf-wasm/input.js',
