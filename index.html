@@ -18,7 +18,7 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=92">
+  <link rel="stylesheet" href="styles.css?v=93">
 </head>
 <body>
   <div class="app-splash" id="appSplash" role="status" aria-live="polite" aria-label="Membuka Paperly">
@@ -228,36 +228,54 @@
     <input type="file" id="editorFontFile" accept=".ttf,.otf,font/ttf,font/otf" hidden>
   </section>
   <section class="doc-write" id="docWritePage" aria-hidden="true">
-    <header class="doc-write-topbar">
-      <button class="button-quiet doc-back-btn" id="docBackBtn" aria-label="Kembali ke halaman utama">← Kembali</button>
-      <div class="doc-write-title">
-        <span class="doc-write-eyebrow">PEMBUAT PDF</span>
-        <span class="doc-write-name" id="docTitleLabel" title="Nama file diminta saat membuat PDF atau menutup dokumen">Dokumen tanpa nama</span>
-      </div>
-      <div class="doc-write-actions">
-        <span class="doc-page-label" id="docPageLabel" aria-live="polite">1 halaman</span>
-        <button type="button" class="button-quiet backup-history-btn" data-backup-kind="doc" title="Riwayat backup" aria-label="Riwayat backup">Riwayat backup</button>
-        <button class="button-primary" id="docExport"><span>Buat PDF</span><span>↗</span></button>
-      </div>
-    </header>
-    <div class="doc-write-body"><div class="doc-builder" id="docBuilder">
-      <div class="doc-ribbon" id="docRibbon" data-ribbon-tab="home">
+    <div class="doc-ribbon" id="docRibbon" data-ribbon-tab="home">
+      <div class="doc-ribbon-top">
         <div class="doc-ribbon-tabs" role="tablist" aria-label="Pita perintah Pembuat PDF">
+          <button type="button" class="doc-ribbon-tab" id="docTabFile" role="tab" aria-selected="false" aria-controls="docPanelFile" data-ribbon-tab="file">File</button>
           <button type="button" class="doc-ribbon-tab active" id="docTabHome" role="tab" aria-selected="true" aria-controls="docPanelHome" data-ribbon-tab="home">Beranda</button>
           <button type="button" class="doc-ribbon-tab" id="docTabInsert" role="tab" aria-selected="false" aria-controls="docPanelInsert" data-ribbon-tab="insert">Sisipkan</button>
           <button type="button" class="doc-ribbon-tab" id="docTabLayout" role="tab" aria-selected="false" aria-controls="docPanelLayout" data-ribbon-tab="layout">Tata Letak</button>
           <button type="button" class="doc-ribbon-tab" id="docTabView" role="tab" aria-selected="false" aria-controls="docPanelView" data-ribbon-tab="view">Tampilan</button>
-          <button type="button" class="doc-ribbon-collapse" id="docRibbonToggle" aria-expanded="true" title="Sembunyikan pita perintah" aria-label="Sembunyikan pita perintah"><span aria-hidden="true">⌃</span></button>
         </div>
-        <div class="doc-ribbon-panels" id="docRibbonPanels">
-          <div class="doc-ribbon-panel active" id="docPanelHome" role="tabpanel" aria-labelledby="docTabHome" data-ribbon-panel="home">
-            <div class="doc-ribbon-group">
+        <div class="doc-ribbon-tools">
+          <button type="button" class="doc-ribbon-tool doc-ribbon-pin" id="docRibbonPin" aria-pressed="false" title="Sematkan pita perintah" aria-label="Sematkan pita perintah"><span aria-hidden="true">📌</span></button>
+          <button type="button" class="doc-ribbon-tool doc-ribbon-collapse" id="docRibbonToggle" aria-expanded="true" title="Sembunyikan pita perintah" aria-label="Sembunyikan pita perintah"><span aria-hidden="true">▾</span></button>
+          <button type="button" class="doc-ribbon-tool doc-ribbon-exit" id="docBackBtn" title="Keluar dari Pembuat PDF" aria-label="Keluar dari Pembuat PDF"><span aria-hidden="true">⏻</span><span class="doc-ribbon-exit-label">Keluar</span></button>
+        </div>
+      </div>
+      <div class="doc-ribbon-panels" id="docRibbonPanels">
+        <div class="doc-ribbon-panel doc-ribbon-panel-file" id="docPanelFile" role="tabpanel" aria-labelledby="docTabFile" data-ribbon-panel="file">
+          <div class="doc-ribbon-group doc-file-group">
+            <label class="doc-file-field"><span>Nama dokumen</span><input id="docNameInput" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="contoh: Laporan Bulanan"></label>
+            <p class="doc-name-error" id="docNameError" role="alert" hidden></p>
+            <span class="doc-ribbon-label">Dokumen</span>
+          </div>
+          <div class="doc-ribbon-group doc-file-action-group">
+            <div class="doc-ribbon-row">
+              <button type="button" class="editor-btn backup-history-btn" data-backup-kind="doc" title="Riwayat backup" aria-label="Riwayat backup">Riwayat backup</button>
+              <button class="button-primary doc-export-btn" id="docExport"><span>Buat PDF</span><span>↗</span></button>
+            </div>
+            <p class="modal-error" id="docError" role="alert"></p>
+            <span class="doc-ribbon-label">Berkas</span>
+          </div>
+        </div>
+        <div class="doc-ribbon-panel active" id="docPanelHome" role="tabpanel" aria-labelledby="docTabHome" data-ribbon-panel="home">
+            <div class="doc-ribbon-group doc-group-style">
               <div class="doc-ribbon-row">
                 <button type="button" class="editor-btn" data-cmd="undo" title="Urungkan (Ctrl+Z)" aria-label="Urungkan">↶</button>
                 <button type="button" class="editor-btn" data-cmd="redo" title="Ulangi (Ctrl+Y)" aria-label="Ulangi">↷</button>
                 <select id="docBlock" class="doc-select doc-block-select" title="Gaya paragraf" aria-label="Gaya paragraf"><option value="P">Paragraf</option><option value="H1">Judul 1</option><option value="H2">Judul 2</option><option value="H3">Judul 3</option></select>
               </div>
-              <span class="doc-ribbon-label">Gaya</span>
+              <div class="doc-ribbon-row doc-ribbon-row-tight">
+                <button type="button" class="editor-btn" data-cmd="justifyLeft" title="Rata kiri (Ctrl+Shift+L)" aria-label="Rata kiri">◧</button>
+                <button type="button" class="editor-btn" data-cmd="justifyCenter" title="Rata tengah (Ctrl+Shift+E)" aria-label="Rata tengah">▣</button>
+                <button type="button" class="editor-btn" data-cmd="justifyRight" title="Rata kanan (Ctrl+Shift+R)" aria-label="Rata kanan">◨</button>
+                <button type="button" class="editor-btn" data-cmd="justifyFull" title="Rata kiri-kanan (Ctrl+Shift+J)" aria-label="Rata kiri-kanan">≣</button>
+                <button type="button" class="editor-btn" data-cmd="insertUnorderedList" title="Daftar poin (Ctrl+Shift+8)" aria-label="Daftar poin">• ≡</button>
+                <button type="button" class="editor-btn" data-cmd="insertOrderedList" title="Daftar nomor (Ctrl+Shift+7)" aria-label="Daftar nomor">1. ≡</button>
+                <button type="button" class="editor-btn" data-cmd="removeFormat" title="Hapus format" aria-label="Hapus format">Tx</button>
+              </div>
+              <span class="doc-ribbon-label">Sunting &amp; Gaya</span>
             </div>
             <div class="doc-ribbon-group doc-group-font">
               <div class="doc-ribbon-row">
@@ -270,19 +288,9 @@
                 <button type="button" class="editor-btn" data-cmd="italic" title="Miring (Ctrl+I)" aria-label="Miring"><i>I</i></button>
                 <button type="button" class="editor-btn" data-cmd="underline" title="Garis bawah (Ctrl+U)" aria-label="Garis bawah"><u>U</u></button>
                 <button type="button" class="editor-btn" data-cmd="strikeThrough" title="Coret (Ctrl+Shift+X)" aria-label="Coret"><s>S</s></button>
+                <button type="button" class="editor-btn" data-doc="font" title="Unggah font sendiri (TTF/OTF)" aria-label="Unggah font sendiri">🔤 Font</button>
               </div>
               <span class="doc-ribbon-label">Huruf</span>
-            </div>
-            <div class="doc-ribbon-group">
-              <div class="doc-ribbon-row">
-                <button type="button" class="editor-btn" data-cmd="justifyLeft" title="Rata kiri (Ctrl+Shift+L)" aria-label="Rata kiri">◧</button>
-                <button type="button" class="editor-btn" data-cmd="justifyCenter" title="Rata tengah (Ctrl+Shift+E)" aria-label="Rata tengah">▣</button>
-                <button type="button" class="editor-btn" data-cmd="justifyRight" title="Rata kanan (Ctrl+Shift+R)" aria-label="Rata kanan">◨</button>
-                <button type="button" class="editor-btn" data-cmd="justifyFull" title="Rata kiri-kanan (Ctrl+Shift+J)" aria-label="Rata kiri-kanan">≣</button>
-                <button type="button" class="editor-btn" data-cmd="insertUnorderedList" title="Daftar poin (Ctrl+Shift+8)" aria-label="Daftar poin">• ≡</button>
-                <button type="button" class="editor-btn" data-cmd="insertOrderedList" title="Daftar nomor (Ctrl+Shift+7)" aria-label="Daftar nomor">1. ≡</button>
-              </div>
-              <span class="doc-ribbon-label">Paragraf</span>
             </div>
           </div>
           <div class="doc-ribbon-panel" id="docPanelInsert" role="tabpanel" aria-labelledby="docTabInsert" data-ribbon-panel="insert">
@@ -291,7 +299,6 @@
                 <button type="button" class="editor-btn" data-doc="image" title="Sisip gambar" aria-label="Sisip gambar">🖼 Gambar</button>
                 <button type="button" class="editor-btn" data-doc="sheet" title="Sisip tabel" aria-label="Sisip tabel">▦ Tabel</button>
                 <button type="button" class="editor-btn doc-eq-launch" data-doc="equation" title="Sisipkan rumus matematika (Alt+=)" aria-label="Sisipkan rumus matematika">∑ Rumus</button>
-                <button type="button" class="editor-btn" data-doc="font" title="Unggah font sendiri (TTF/OTF)" aria-label="Unggah font sendiri">🔤 Font</button>
               </div>
               <span class="doc-ribbon-label">Objek</span>
             </div>
@@ -302,10 +309,6 @@
                 <button type="button" class="editor-btn" data-doc="clear" title="Kosongkan semua halaman" aria-label="Kosongkan semua halaman">Kosongkan</button>
               </div>
               <span class="doc-ribbon-label">Halaman</span>
-            </div>
-            <div class="doc-ribbon-group">
-              <div class="doc-ribbon-row"><button type="button" class="editor-btn" data-doc="shortcuts" title="Daftar pintasan (Ctrl+/)" aria-label="Daftar pintasan">⌨ Pintasan</button></div>
-              <span class="doc-ribbon-label">Bantuan</span>
             </div>
           </div>
           <div class="doc-ribbon-panel" id="docPanelLayout" role="tabpanel" aria-labelledby="docTabLayout" data-ribbon-panel="layout">
@@ -359,14 +362,23 @@
           </div>
         </div>
       </div>
-      <div class="doc-ruler-wrap" id="docRulerWrap" hidden>
-        <div class="doc-ruler" id="docHRuler" role="group" aria-label="Penggaris horizontal dan margin halaman"></div>
+      <div class="doc-write-body">
+        <div class="doc-builder" id="docBuilder">
+          <div class="doc-ruler-wrap" id="docRulerWrap" hidden>
+            <div class="doc-ruler" id="docHRuler" role="group" aria-label="Penggaris horizontal dan margin halaman"></div>
+          </div>
+          <div class="doc-zoom-viewport" id="docZoomViewport"><div class="doc-zoom-track" id="docZoomTrack"><div class="doc-pages" id="docPages"><div class="doc-page" contenteditable="true" spellcheck="false"></div></div></div></div>
+          <input id="docImageInput" type="file" accept="image/png,image/jpeg" hidden>
+          <input id="docFontFile" type="file" accept=".ttf,.otf,font/ttf,font/otf" hidden>
+        </div>
+        <div class="modal-progress" id="docProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-hidden="true"><div class="modal-progress-fill" id="docProgressFill"></div></div>
+        <div class="modal-progress-label" id="docProgressLabel" aria-live="polite"></div>
       </div>
-      <div class="doc-zoom-viewport" id="docZoomViewport"><div class="doc-zoom-track" id="docZoomTrack"><div class="doc-pages" id="docPages"><div class="doc-page" contenteditable="true" spellcheck="false"></div></div></div></div>
-      <input id="docImageInput" type="file" accept="image/png,image/jpeg" hidden>
-      <input id="docFontFile" type="file" accept=".ttf,.otf,font/ttf,font/otf" hidden>
-    </div>
-    <div class="modal-progress" id="docProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-hidden="true"><div class="modal-progress-fill" id="docProgressFill"></div></div><div class="modal-progress-label" id="docProgressLabel" aria-live="polite"></div><div class="modal-error" id="docError" role="alert"></div></div>
+      <div class="doc-status" id="docStatus" aria-live="polite" aria-label="Status dokumen">
+        <span class="doc-status-item" id="docPageLabel">1 halaman</span>
+        <span class="doc-status-dot" aria-hidden="true">·</span>
+        <span class="doc-status-item" id="docWordLabel">0 kata</span>
+      </div>
   </section>
   <section class="sheet-page" id="sheetPage" aria-hidden="true">
     <header class="sheet-topbar">
@@ -575,30 +587,6 @@
       <div class="doc-confirm-actions">
         <button type="button" class="button-quiet" id="sheetLeaveCancel">Tetap di sini</button>
         <button type="button" class="button-primary" id="sheetLeaveConfirm"><span>Ya, tutup</span><span>←</span></button>
-      </div>
-    </section>
-  </div>
-  <div class="doc-confirm-backdrop" id="docLeaveDialog" aria-hidden="true">
-    <section class="doc-confirm" role="alertdialog" aria-modal="true" aria-labelledby="docLeaveTitle" aria-describedby="docLeaveCopy">
-      <span class="doc-confirm-icon" aria-hidden="true">←</span>
-      <h2 id="docLeaveTitle">Tutup Pembuat PDF?</h2>
-      <p id="docLeaveCopy">Dokumen Anda tetap tersimpan selama tab ini terbuka, dan PDF yang sudah diunduh aman di perangkat. Tutup halaman ini dan kembali ke beranda?</p>
-      <div class="doc-confirm-actions">
-        <button type="button" class="button-quiet" id="docLeaveCancel">Tetap di sini</button>
-        <button type="button" class="button-primary" id="docLeaveConfirm"><span>Ya, tutup</span><span>←</span></button>
-      </div>
-    </section>
-  </div>
-  <div class="doc-confirm-backdrop" id="docNameDialog" aria-hidden="true">
-    <section class="doc-confirm doc-name-dialog" role="dialog" aria-modal="true" aria-labelledby="docNameTitle" aria-describedby="docNameCopy">
-      <span class="doc-confirm-icon" aria-hidden="true">PDF</span>
-      <h2 id="docNameTitle">Beri nama dokumen</h2>
-      <p id="docNameCopy">Nama file wajib diisi sebelum PDF dibuat.</p>
-      <label class="doc-form-field doc-name-field"><span>Nama file</span><input id="docNameInput" type="text" maxlength="80" required autocomplete="off" spellcheck="false" placeholder="contoh: Laporan Bulanan"></label>
-      <p class="doc-name-error" id="docNameError" role="alert" hidden></p>
-      <div class="doc-confirm-actions">
-        <button type="button" class="button-quiet" id="docNameCancel">Batal</button>
-        <button type="button" class="button-primary" id="docNameConfirm"><span>Buat PDF</span><span>↗</span></button>
       </div>
     </section>
   </div>
@@ -905,6 +893,6 @@
   <script src="vendor/pdf.min.js"></script>
   <script src="vendor/fflate.js"></script>
   <script src="vendor/sql-wasm.js"></script>
-  <script src="app.js?v=92"></script>
+  <script src="app.js?v=93"></script>
 </body>
 </html>
