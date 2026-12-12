@@ -18,7 +18,7 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=91">
+  <link rel="stylesheet" href="styles.css?v=92">
 </head>
 <body>
   <div class="app-splash" id="appSplash" role="status" aria-live="polite" aria-label="Membuka Paperly">
@@ -230,10 +230,142 @@
   <section class="doc-write" id="docWritePage" aria-hidden="true">
     <header class="doc-write-topbar">
       <button class="button-quiet doc-back-btn" id="docBackBtn" aria-label="Kembali ke halaman utama">← Kembali</button>
-      <div class="doc-write-title"><span class="doc-write-eyebrow">PEMBUAT PDF</span><input class="doc-title-input" id="docTitle" value="Dokumen baru" maxlength="80" aria-label="Judul dokumen" autocomplete="off" spellcheck="false"></div>
-      <div class="doc-write-actions"><span class="doc-page-label" id="docPageLabel"></span><button type="button" class="button-quiet backup-history-btn" data-backup-kind="doc" title="Riwayat backup" aria-label="Riwayat backup" hidden>Riwayat backup</button><button class="button-primary" id="docExport"><span>Buat PDF</span><span>↗</span></button></div>
+      <div class="doc-write-title">
+        <span class="doc-write-eyebrow">PEMBUAT PDF</span>
+        <span class="doc-write-name" id="docTitleLabel" title="Nama file diminta saat membuat PDF atau menutup dokumen">Dokumen tanpa nama</span>
+      </div>
+      <div class="doc-write-actions">
+        <span class="doc-page-label" id="docPageLabel" aria-live="polite">1 halaman</span>
+        <button type="button" class="button-quiet backup-history-btn" data-backup-kind="doc" title="Riwayat backup" aria-label="Riwayat backup">Riwayat backup</button>
+        <button class="button-primary" id="docExport"><span>Buat PDF</span><span>↗</span></button>
+      </div>
     </header>
-    <div class="doc-write-body"><div class="doc-builder" id="docBuilder"><div class="doc-toolbar"><button type="button" class="editor-btn" data-cmd="bold" title="Tebal" aria-label="Tebal"><b>B</b></button><button type="button" class="editor-btn" data-cmd="italic" title="Miring" aria-label="Miring"><i>I</i></button><button type="button" class="editor-btn" data-cmd="underline" title="Garis bawah" aria-label="Garis bawah"><u>U</u></button><button type="button" class="editor-btn" data-cmd="strikeThrough" title="Coret" aria-label="Coret"><s>S</s></button><button type="button" class="editor-btn" data-cmd="justifyLeft" title="Rata kiri" aria-label="Rata kiri">◧</button><button type="button" class="editor-btn" data-cmd="justifyCenter" title="Rata tengah" aria-label="Rata tengah">▣</button><button type="button" class="editor-btn" data-cmd="justifyRight" title="Rata kanan" aria-label="Rata kanan">◨</button><button type="button" class="editor-btn" data-cmd="justifyFull" title="Rata kiri-kanan (justify)" aria-label="Rata kiri-kanan (justify)">≣</button><button type="button" class="editor-btn" data-cmd="insertUnorderedList" title="Daftar poin" aria-label="Daftar poin">• ≡</button><button type="button" class="editor-btn" data-cmd="insertOrderedList" title="Daftar nomor" aria-label="Daftar nomor">1. ≡</button><select id="docFont" class="doc-select" title="Jenis huruf" aria-label="Jenis huruf"><option value="Arial">Arial (sans)</option><option value="Times New Roman">Times (serif)</option><option value="Courier New">Courier (mono)</option></select><span class="doc-spinbox"><button type="button" class="editor-btn" data-dsize="-1" title="Perkecil huruf" aria-label="Perkecil huruf">−</button><input id="docSizePx" class="doc-size-input" type="number" min="8" max="96" step="1" value="14" title="Ukuran huruf (piksel)" aria-label="Ukuran huruf (piksel)"><button type="button" class="editor-btn" data-dsize="1" title="Perbesar huruf" aria-label="Perbesar huruf">+</button></span><input id="docColor" type="color" value="#17243c" title="Warna teks" aria-label="Warna teks"><span class="doc-toolbar-sep"></span><button type="button" class="editor-btn" data-doc="image" title="Sisip gambar" aria-label="Sisip gambar">🖼</button><button type="button" class="editor-btn" data-doc="sheet" title="Sisip tabel" aria-label="Sisip tabel">▦</button><button type="button" class="editor-btn" data-doc="font" title="Unggah font sendiri (TTF/OTF)" aria-label="Unggah font sendiri">🔤</button><button type="button" class="editor-btn" data-doc="add-page" title="Tambah halaman" aria-label="Tambah halaman">+ Hal</button><button type="button" class="editor-btn" data-doc="remove-page" title="Hapus halaman terakhir" aria-label="Hapus halaman terakhir">− Hal</button><button type="button" class="editor-btn" data-doc="clear" title="Kosongkan semua" aria-label="Kosongkan semua">Kosongkan</button><span class="doc-toolbar-sep"></span><button type="button" class="editor-btn doc-layout-toggle" id="docLayoutToggle" title="Pengaturan tata letak" aria-label="Pengaturan tata letak" aria-expanded="false" aria-controls="docLayoutPanel">Tata letak ▾</button><button type="button" class="editor-btn" data-doc="shortcuts" title="Daftar pintasan (Ctrl+/)" aria-label="Daftar pintasan">⌨</button><span class="doc-zoom" role="group" aria-label="Zoom tampilan halaman"><button type="button" class="editor-btn" data-doczoom="-1" title="Perkecil tampilan" aria-label="Perkecil tampilan halaman">−</button><span class="doc-zoom-label" id="docZoomLabel" aria-live="polite" title="100% berarti pas lebar layar">100%</span><button type="button" class="editor-btn" data-doczoom="1" title="Perbesar tampilan" aria-label="Perbesar tampilan halaman">+</button><button type="button" class="editor-btn doc-zoom-fit" id="docZoomFit" title="Sesuaikan halaman ke lebar layar" aria-label="Sesuaikan halaman ke lebar layar">Fit</button></span></div><div class="doc-layout-panel" id="docLayoutPanel" hidden><div class="doc-layout-grid"><label class="doc-layout-field"><span>Ukuran kertas</span><select id="docPaper" class="doc-select"><option value="a4">A4 (210 × 297 mm)</option><option value="a5">A5 (148 × 210 mm)</option><option value="b5">B5 (176 × 250 mm)</option><option value="letter">Letter (216 × 279 mm)</option><option value="legal">Legal (216 × 356 mm)</option><option value="f4">F4 / Folio (216 × 330 mm)</option><option value="a3">A3 (297 × 420 mm)</option></select></label><label class="doc-layout-field"><span>Orientasi</span><select id="docOrientation" class="doc-select"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label><label class="doc-layout-field"><span>Margin atas (mm)</span><input id="docMarginTop" class="doc-layout-input" type="number" min="5" max="100" step="0.5" value="25.4"></label><label class="doc-layout-field"><span>Margin kanan (mm)</span><input id="docMarginRight" class="doc-layout-input" type="number" min="5" max="100" step="0.5" value="25.4"></label><label class="doc-layout-field"><span>Margin bawah (mm)</span><input id="docMarginBottom" class="doc-layout-input" type="number" min="5" max="100" step="0.5" value="25.4"></label><label class="doc-layout-field"><span>Margin kiri (mm)</span><input id="docMarginLeft" class="doc-layout-input" type="number" min="5" max="100" step="0.5" value="25.4"></label><label class="doc-layout-field"><span>Kolom teks terpilih</span><select id="docColumns" class="doc-select"><option value="1">1 kolom</option><option value="2">2 kolom</option><option value="3">3 kolom</option></select></label><label class="doc-layout-field"><span>Inden kiri (cm)</span><input id="docIndentLeft" class="doc-layout-input" type="number" min="0" max="12" step="0.25" value="0"></label><label class="doc-layout-field"><span>Inden baris pertama (cm)</span><input id="docIndentFirst" class="doc-layout-input" type="number" min="0" max="12" step="0.25" value="0"></label><label class="doc-layout-field"><span>Spasi baris</span><select id="docLineSpacing" class="doc-select"><option value="1">1,0</option><option value="1.15">1,15</option><option value="1.5">1,5</option><option value="2">2,0</option><option value="1.7" selected>1,7 (standar)</option></select></label><label class="doc-layout-field"><span>Spasi paragraf (pt)</span><input id="docSpaceAfter" class="doc-layout-input" type="number" min="0" max="72" step="1" value="6"></label><label class="doc-layout-field"><span>Spasi huruf (px)</span><input id="docLetterSpacing" class="doc-layout-input" type="number" min="-2" max="20" step="0.5" value="0"></label></div><p class="doc-layout-hint">Kolom, inden, spasi, dan spasi huruf berlaku pada teks yang dipilih. Ukuran kertas, orientasi, dan margin berlaku untuk seluruh dokumen.</p></div><div class="doc-zoom-viewport" id="docZoomViewport"><div class="doc-zoom-track" id="docZoomTrack"><div class="doc-pages" id="docPages"><div class="doc-page" contenteditable="true" spellcheck="false"></div></div></div></div><input id="docImageInput" type="file" accept="image/png,image/jpeg" hidden><input id="docFontFile" type="file" accept=".ttf,.otf,font/ttf,font/otf" hidden></div>
+    <div class="doc-write-body"><div class="doc-builder" id="docBuilder">
+      <div class="doc-ribbon" id="docRibbon" data-ribbon-tab="home">
+        <div class="doc-ribbon-tabs" role="tablist" aria-label="Pita perintah Pembuat PDF">
+          <button type="button" class="doc-ribbon-tab active" id="docTabHome" role="tab" aria-selected="true" aria-controls="docPanelHome" data-ribbon-tab="home">Beranda</button>
+          <button type="button" class="doc-ribbon-tab" id="docTabInsert" role="tab" aria-selected="false" aria-controls="docPanelInsert" data-ribbon-tab="insert">Sisipkan</button>
+          <button type="button" class="doc-ribbon-tab" id="docTabLayout" role="tab" aria-selected="false" aria-controls="docPanelLayout" data-ribbon-tab="layout">Tata Letak</button>
+          <button type="button" class="doc-ribbon-tab" id="docTabView" role="tab" aria-selected="false" aria-controls="docPanelView" data-ribbon-tab="view">Tampilan</button>
+          <button type="button" class="doc-ribbon-collapse" id="docRibbonToggle" aria-expanded="true" title="Sembunyikan pita perintah" aria-label="Sembunyikan pita perintah"><span aria-hidden="true">⌃</span></button>
+        </div>
+        <div class="doc-ribbon-panels" id="docRibbonPanels">
+          <div class="doc-ribbon-panel active" id="docPanelHome" role="tabpanel" aria-labelledby="docTabHome" data-ribbon-panel="home">
+            <div class="doc-ribbon-group">
+              <div class="doc-ribbon-row">
+                <button type="button" class="editor-btn" data-cmd="undo" title="Urungkan (Ctrl+Z)" aria-label="Urungkan">↶</button>
+                <button type="button" class="editor-btn" data-cmd="redo" title="Ulangi (Ctrl+Y)" aria-label="Ulangi">↷</button>
+                <select id="docBlock" class="doc-select doc-block-select" title="Gaya paragraf" aria-label="Gaya paragraf"><option value="P">Paragraf</option><option value="H1">Judul 1</option><option value="H2">Judul 2</option><option value="H3">Judul 3</option></select>
+              </div>
+              <span class="doc-ribbon-label">Gaya</span>
+            </div>
+            <div class="doc-ribbon-group doc-group-font">
+              <div class="doc-ribbon-row">
+                <select id="docFont" class="doc-select" title="Jenis huruf" aria-label="Jenis huruf"><option value="Arial">Arial (sans)</option><option value="Times New Roman">Times (serif)</option><option value="Courier New">Courier (mono)</option></select>
+                <span class="doc-spinbox"><button type="button" class="editor-btn" data-dsize="-1" title="Perkecil huruf" aria-label="Perkecil huruf">−</button><input id="docSizePx" class="doc-size-input" type="number" min="8" max="96" step="1" value="14" title="Ukuran huruf (piksel)" aria-label="Ukuran huruf (piksel)"><button type="button" class="editor-btn" data-dsize="1" title="Perbesar huruf" aria-label="Perbesar huruf">+</button></span>
+                <input id="docColor" type="color" value="#17243c" title="Warna teks" aria-label="Warna teks">
+              </div>
+              <div class="doc-ribbon-row doc-ribbon-row-tight">
+                <button type="button" class="editor-btn" data-cmd="bold" title="Tebal (Ctrl+B)" aria-label="Tebal"><b>B</b></button>
+                <button type="button" class="editor-btn" data-cmd="italic" title="Miring (Ctrl+I)" aria-label="Miring"><i>I</i></button>
+                <button type="button" class="editor-btn" data-cmd="underline" title="Garis bawah (Ctrl+U)" aria-label="Garis bawah"><u>U</u></button>
+                <button type="button" class="editor-btn" data-cmd="strikeThrough" title="Coret (Ctrl+Shift+X)" aria-label="Coret"><s>S</s></button>
+              </div>
+              <span class="doc-ribbon-label">Huruf</span>
+            </div>
+            <div class="doc-ribbon-group">
+              <div class="doc-ribbon-row">
+                <button type="button" class="editor-btn" data-cmd="justifyLeft" title="Rata kiri (Ctrl+Shift+L)" aria-label="Rata kiri">◧</button>
+                <button type="button" class="editor-btn" data-cmd="justifyCenter" title="Rata tengah (Ctrl+Shift+E)" aria-label="Rata tengah">▣</button>
+                <button type="button" class="editor-btn" data-cmd="justifyRight" title="Rata kanan (Ctrl+Shift+R)" aria-label="Rata kanan">◨</button>
+                <button type="button" class="editor-btn" data-cmd="justifyFull" title="Rata kiri-kanan (Ctrl+Shift+J)" aria-label="Rata kiri-kanan">≣</button>
+                <button type="button" class="editor-btn" data-cmd="insertUnorderedList" title="Daftar poin (Ctrl+Shift+8)" aria-label="Daftar poin">• ≡</button>
+                <button type="button" class="editor-btn" data-cmd="insertOrderedList" title="Daftar nomor (Ctrl+Shift+7)" aria-label="Daftar nomor">1. ≡</button>
+              </div>
+              <span class="doc-ribbon-label">Paragraf</span>
+            </div>
+          </div>
+          <div class="doc-ribbon-panel" id="docPanelInsert" role="tabpanel" aria-labelledby="docTabInsert" data-ribbon-panel="insert">
+            <div class="doc-ribbon-group">
+              <div class="doc-ribbon-row">
+                <button type="button" class="editor-btn" data-doc="image" title="Sisip gambar" aria-label="Sisip gambar">🖼 Gambar</button>
+                <button type="button" class="editor-btn" data-doc="sheet" title="Sisip tabel" aria-label="Sisip tabel">▦ Tabel</button>
+                <button type="button" class="editor-btn doc-eq-launch" data-doc="equation" title="Sisipkan rumus matematika (Alt+=)" aria-label="Sisipkan rumus matematika">∑ Rumus</button>
+                <button type="button" class="editor-btn" data-doc="font" title="Unggah font sendiri (TTF/OTF)" aria-label="Unggah font sendiri">🔤 Font</button>
+              </div>
+              <span class="doc-ribbon-label">Objek</span>
+            </div>
+            <div class="doc-ribbon-group">
+              <div class="doc-ribbon-row">
+                <button type="button" class="editor-btn" data-doc="add-page" title="Tambah halaman" aria-label="Tambah halaman">+ Halaman</button>
+                <button type="button" class="editor-btn" data-doc="remove-page" title="Hapus halaman terakhir" aria-label="Hapus halaman terakhir">− Halaman</button>
+                <button type="button" class="editor-btn" data-doc="clear" title="Kosongkan semua halaman" aria-label="Kosongkan semua halaman">Kosongkan</button>
+              </div>
+              <span class="doc-ribbon-label">Halaman</span>
+            </div>
+            <div class="doc-ribbon-group">
+              <div class="doc-ribbon-row"><button type="button" class="editor-btn" data-doc="shortcuts" title="Daftar pintasan (Ctrl+/)" aria-label="Daftar pintasan">⌨ Pintasan</button></div>
+              <span class="doc-ribbon-label">Bantuan</span>
+            </div>
+          </div>
+          <div class="doc-ribbon-panel" id="docPanelLayout" role="tabpanel" aria-labelledby="docTabLayout" data-ribbon-panel="layout">
+            <div class="doc-ribbon-layout-wrap" id="docLayoutPanel">
+              <div class="doc-layout-grid">
+                <label class="doc-layout-field"><span>Ukuran kertas</span><select id="docPaper" class="doc-select"><option value="a4">A4 (210 × 297 mm)</option><option value="a5">A5 (148 × 210 mm)</option><option value="b5">B5 (176 × 250 mm)</option><option value="letter">Letter (216 × 279 mm)</option><option value="legal">Legal (216 × 356 mm)</option><option value="f4">F4 / Folio (216 × 330 mm)</option><option value="a3">A3 (297 × 420 mm)</option></select></label>
+                <label class="doc-layout-field"><span>Orientasi</span><select id="docOrientation" class="doc-select"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+                <label class="doc-layout-field"><span>Margin atas (mm)</span><input id="docMarginTop" class="doc-layout-input" type="number" min="5" max="100" step="0.5" value="25.4"></label>
+                <label class="doc-layout-field"><span>Margin kanan (mm)</span><input id="docMarginRight" class="doc-layout-input" type="number" min="5" max="100" step="0.5" value="25.4"></label>
+                <label class="doc-layout-field"><span>Margin bawah (mm)</span><input id="docMarginBottom" class="doc-layout-input" type="number" min="5" max="100" step="0.5" value="25.4"></label>
+                <label class="doc-layout-field"><span>Margin kiri (mm)</span><input id="docMarginLeft" class="doc-layout-input" type="number" min="5" max="100" step="0.5" value="25.4"></label>
+                <label class="doc-layout-field"><span>Kolom teks terpilih</span><select id="docColumns" class="doc-select"><option value="1">1 kolom</option><option value="2">2 kolom</option><option value="3">3 kolom</option></select></label>
+                <label class="doc-layout-field"><span>Inden kiri (cm)</span><input id="docIndentLeft" class="doc-layout-input" type="number" min="0" max="12" step="0.25" value="0"></label>
+                <label class="doc-layout-field"><span>Inden baris pertama (cm)</span><input id="docIndentFirst" class="doc-layout-input" type="number" min="0" max="12" step="0.25" value="0"></label>
+                <label class="doc-layout-field"><span>Spasi baris</span><select id="docLineSpacing" class="doc-select"><option value="1">1,0</option><option value="1.15">1,15</option><option value="1.5">1,5</option><option value="2">2,0</option><option value="1.7" selected>1,7 (standar)</option></select></label>
+                <label class="doc-layout-field"><span>Spasi paragraf (pt)</span><input id="docSpaceAfter" class="doc-layout-input" type="number" min="0" max="72" step="1" value="6"></label>
+                <label class="doc-layout-field"><span>Spasi huruf (px)</span><input id="docLetterSpacing" class="doc-layout-input" type="number" min="-2" max="20" step="0.5" value="0"></label>
+              </div>
+              <div class="doc-ribbon-group doc-margin-presets">
+                <div class="doc-ribbon-row">
+                  <button type="button" class="editor-btn" data-margin-preset="normal" title="Margin 2,54 cm di semua sisi">Normal</button>
+                  <button type="button" class="editor-btn" data-margin-preset="narrow" title="Margin 1,27 cm di semua sisi">Sempit</button>
+                  <button type="button" class="editor-btn" data-margin-preset="wide" title="Margin 5,08 cm di semua sisi">Lebar</button>
+                  <button type="button" class="editor-btn" id="docRulerToggleLayout" aria-pressed="false" title="Tampilkan penggaris untuk mengatur margin">📏 Penggaris</button>
+                </div>
+                <span class="doc-ribbon-label">Margin cepat</span>
+              </div>
+              <p class="doc-layout-hint">Kolom, inden, spasi, dan spasi huruf berlaku pada teks yang dipilih. Ukuran kertas, orientasi, dan margin berlaku untuk seluruh dokumen.</p>
+            </div>
+          </div>
+          <div class="doc-ribbon-panel" id="docPanelView" role="tabpanel" aria-labelledby="docTabView" data-ribbon-panel="view">
+            <div class="doc-ribbon-group">
+              <div class="doc-ribbon-row doc-zoom" role="group" aria-label="Zoom tampilan halaman">
+                <button type="button" class="editor-btn" data-doczoom="-1" title="Perkecil tampilan" aria-label="Perkecil tampilan halaman">−</button>
+                <span class="doc-zoom-label" id="docZoomLabel" aria-live="polite" title="100% berarti pas lebar layar">100%</span>
+                <button type="button" class="editor-btn" data-doczoom="1" title="Perbesar tampilan" aria-label="Perbesar tampilan halaman">+</button>
+                <button type="button" class="editor-btn doc-zoom-fit" id="docZoomFit" title="Sesuaikan halaman ke lebar layar" aria-label="Sesuaikan halaman ke lebar layar">Fit</button>
+              </div>
+              <span class="doc-ribbon-label">Zoom</span>
+            </div>
+            <div class="doc-ribbon-group">
+              <div class="doc-ribbon-row">
+                <button type="button" class="editor-btn doc-ruler-toggle" id="docRulerToggle" aria-pressed="false" title="Tampilkan penggaris dan tarik penanda margin">📏 Penggaris</button>
+              </div>
+              <span class="doc-ribbon-label">Alat bantu</span>
+            </div>
+            <div class="doc-ribbon-group">
+              <div class="doc-ribbon-row"><button type="button" class="editor-btn" data-doc="shortcuts" title="Daftar pintasan (Ctrl+/)" aria-label="Daftar pintasan">⌨ Pintasan</button></div>
+              <span class="doc-ribbon-label">Bantuan</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="doc-ruler-wrap" id="docRulerWrap" hidden>
+        <div class="doc-ruler" id="docHRuler" role="group" aria-label="Penggaris horizontal dan margin halaman"></div>
+      </div>
+      <div class="doc-zoom-viewport" id="docZoomViewport"><div class="doc-zoom-track" id="docZoomTrack"><div class="doc-pages" id="docPages"><div class="doc-page" contenteditable="true" spellcheck="false"></div></div></div></div>
+      <input id="docImageInput" type="file" accept="image/png,image/jpeg" hidden>
+      <input id="docFontFile" type="file" accept=".ttf,.otf,font/ttf,font/otf" hidden>
+    </div>
     <div class="modal-progress" id="docProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-hidden="true"><div class="modal-progress-fill" id="docProgressFill"></div></div><div class="modal-progress-label" id="docProgressLabel" aria-live="polite"></div><div class="modal-error" id="docError" role="alert"></div></div>
   </section>
   <section class="sheet-page" id="sheetPage" aria-hidden="true">
@@ -454,6 +586,44 @@
       <div class="doc-confirm-actions">
         <button type="button" class="button-quiet" id="docLeaveCancel">Tetap di sini</button>
         <button type="button" class="button-primary" id="docLeaveConfirm"><span>Ya, tutup</span><span>←</span></button>
+      </div>
+    </section>
+  </div>
+  <div class="doc-confirm-backdrop" id="docNameDialog" aria-hidden="true">
+    <section class="doc-confirm doc-name-dialog" role="dialog" aria-modal="true" aria-labelledby="docNameTitle" aria-describedby="docNameCopy">
+      <span class="doc-confirm-icon" aria-hidden="true">PDF</span>
+      <h2 id="docNameTitle">Beri nama dokumen</h2>
+      <p id="docNameCopy">Nama file wajib diisi sebelum PDF dibuat.</p>
+      <label class="doc-form-field doc-name-field"><span>Nama file</span><input id="docNameInput" type="text" maxlength="80" required autocomplete="off" spellcheck="false" placeholder="contoh: Laporan Bulanan"></label>
+      <p class="doc-name-error" id="docNameError" role="alert" hidden></p>
+      <div class="doc-confirm-actions">
+        <button type="button" class="button-quiet" id="docNameCancel">Batal</button>
+        <button type="button" class="button-primary" id="docNameConfirm"><span>Buat PDF</span><span>↗</span></button>
+      </div>
+    </section>
+  </div>
+  <div class="doc-confirm-backdrop" id="docEquationDialog" aria-hidden="true">
+    <section class="doc-confirm doc-eq-dialog" role="dialog" aria-modal="true" aria-labelledby="docEquationTitle" aria-describedby="docEquationCopy">
+      <h2 id="docEquationTitle">Sisipkan rumus</h2>
+      <p id="docEquationCopy" class="doc-eq-dialog-copy">Ketik rumus dengan sintaks sederhana atau pilih templat. Rumus akan mengikuti ukuran dan warna teks di sekitarnya.</p>
+      <div class="doc-eq-templates" role="toolbar" aria-label="Templat rumus">
+        <button type="button" data-eq-template="\frac{a}{b}">Pecahan</button>
+        <button type="button" data-eq-template="\sqrt{x}">Akar</button>
+        <button type="button" data-eq-template="x^{2}">Pangkat</button>
+        <button type="button" data-eq-template="x_{i}">Indeks</button>
+        <button type="button" data-eq-template="\sum_{i=1}^{n}">Sigma</button>
+        <button type="button" data-eq-template="\int_{a}^{b}">Integral</button>
+        <button type="button" data-eq-template="\lim_{x \to \infty}">Limit</button>
+        <button type="button" data-eq-template="\alpha">α</button>
+        <button type="button" data-eq-template="\pi">π</button>
+      </div>
+      <label class="doc-form-field"><span>Rumus</span><textarea id="docEquationInput" rows="2" spellcheck="false" placeholder="\frac{-b \pm \sqrt{b^2-4ac}}{2a}"></textarea></label>
+      <div class="doc-eq-preview-wrap"><span class="doc-eq-preview-label">Pratinjau</span><div class="doc-eq-preview" id="docEquationPreview" aria-live="polite"></div></div>
+      <p class="doc-eq-error" id="docEquationError" role="alert" hidden></p>
+      <div class="doc-confirm-actions doc-eq-actions">
+        <button type="button" class="button-quiet doc-eq-remove" id="docEquationRemove" hidden>Hapus rumus</button>
+        <button type="button" class="button-quiet" id="docEquationCancel">Batal</button>
+        <button type="button" class="button-primary" id="docEquationInsert"><span>Sisipkan</span><span>∑</span></button>
       </div>
     </section>
   </div>
@@ -735,6 +905,6 @@
   <script src="vendor/pdf.min.js"></script>
   <script src="vendor/fflate.js"></script>
   <script src="vendor/sql-wasm.js"></script>
-  <script src="app.js?v=91"></script>
+  <script src="app.js?v=92"></script>
 </body>
 </html>
