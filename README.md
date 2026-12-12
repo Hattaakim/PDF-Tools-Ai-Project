@@ -22,7 +22,9 @@
 
 **Pembuat PDF** menulis dokumen baru langsung di browser lalu mengekspornya menjadi PDF. Selain format teks dasar, editor menyediakan pengaturan tata letak:
 
-- Kolom judul di bilah atas dengan nilai awal **Dokumen baru**. Judul yang diketik dipakai sebagai nama file PDF dan metadata judul di dalam dokumen.
+- Pita perintah bertab **File**, **Beranda**, **Sisipkan**, **Tata Letak**, dan **Tampilan** yang menempel di atas layar. Pita dapat disematkan (pin) atau ditutup otomatis saat pengguna kembali menulis, dan tombol **Keluar** langsung menutup dokumen tanpa dialog tambahan.
+- Tab **File** memuat kolom **Nama dokumen**, tombol **Riwayat backup**, dan **Buat PDF**. Nama wajib diisi sebelum ekspor; nama yang diketik dipakai sebagai nama file PDF dan metadata judul di dalam dokumen.
+- Widget status ringkas di kiri bawah menampilkan jumlah halaman dan jumlah kata yang diperbarui secara dinamis.
 - Ukuran kertas (A4, A5, B5, Letter, Legal, F4/Folio, A3) dan margin atas, kanan, bawah, kiri.
 - Orientasi halaman portrait atau landscape.
 - Pratinjau kertas memakai proporsi dan pembungkusan baris yang sama dengan PDF, dengan kontrol zoom serta tombol Fit untuk layar kecil.
