@@ -18,7 +18,7 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=90">
+  <link rel="stylesheet" href="styles.css?v=91">
 </head>
 <body>
   <div class="app-splash" id="appSplash" role="status" aria-live="polite" aria-label="Membuka Paperly">
@@ -144,8 +144,10 @@
       </div>
       <div class="edit-actions">
         <span class="edit-dirty" id="editDirty" hidden>Belum disimpan</span>
-        <button type="button" class="button-quiet backup-history-btn" id="editBackupBtn" data-backup-kind="edit" title="Riwayat backup" aria-label="Riwayat backup" hidden>Riwayat backup</button>
-        <button type="button" class="button-quiet" id="editPickBtn">Ganti PDF</button>
+        <div class="edit-secondary-actions">
+          <button type="button" class="button-quiet backup-history-btn" id="editBackupBtn" data-backup-kind="edit" title="Riwayat backup" aria-label="Riwayat backup" hidden>Riwayat backup</button>
+          <button type="button" class="button-quiet" id="editPickBtn">Ganti PDF</button>
+        </div>
         <button type="button" class="button-primary" id="editSave"><span>Simpan PDF</span><span>↓</span></button>
       </div>
     </header>
@@ -245,9 +247,11 @@
       </div>
       <div class="sheet-actions">
         <span class="sheet-dirty" id="sheetDirty">Belum diekspor</span>
-        <button type="button" class="button-quiet backup-history-btn" data-backup-kind="sheet" title="Riwayat backup" aria-label="Riwayat backup" hidden>Riwayat backup</button>
-        <button type="button" class="button-quiet" id="sheetVarsBtn" aria-expanded="false" aria-controls="sheetVars">ƒ Variabel</button>
-        <button type="button" class="button-quiet" id="sheetBreakBtn" aria-expanded="false" aria-controls="sheetBreakPanel" title="Pemutus halaman dan area ekspor"><span class="sheet-break-label">Pemutus Halaman</span><span class="sheet-break-label-short">Pemutus</span></button>
+        <div class="sheet-secondary-actions">
+          <button type="button" class="button-quiet backup-history-btn" data-backup-kind="sheet" title="Riwayat backup" aria-label="Riwayat backup" hidden>Riwayat backup</button>
+          <button type="button" class="button-quiet" id="sheetVarsBtn" aria-expanded="false" aria-controls="sheetVars">ƒ Variabel</button>
+          <button type="button" class="button-quiet" id="sheetBreakBtn" aria-expanded="false" aria-controls="sheetBreakPanel" title="Pemutus halaman dan area ekspor"><span class="sheet-break-label">Pemutus Halaman</span><span class="sheet-break-label-short">Pemutus</span></button>
+        </div>
         <button type="button" class="button-primary" id="sheetExport"><span>Ekspor PDF</span><span>↓</span></button>
       </div>
     </header>
@@ -731,6 +735,6 @@
   <script src="vendor/pdf.min.js"></script>
   <script src="vendor/fflate.js"></script>
   <script src="vendor/sql-wasm.js"></script>
-  <script src="app.js?v=90"></script>
+  <script src="app.js?v=91"></script>
 </body>
 </html>
