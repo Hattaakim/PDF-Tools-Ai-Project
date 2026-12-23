@@ -18,7 +18,7 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=96">
+  <link rel="stylesheet" href="styles.css?v=97">
 </head>
 <body>
   <div class="app-splash" id="appSplash" role="status" aria-live="polite" aria-label="Membuka Paperly">
@@ -826,6 +826,57 @@
       </div>
     </section>
   </div>
+  <div class="split-preview-backdrop" id="splitRangePreview" aria-hidden="true">
+    <section class="split-preview-modal" role="dialog" aria-modal="true" aria-labelledby="splitPreviewTitle" aria-describedby="splitPreviewStatus" tabindex="-1">
+      <header class="split-preview-head">
+        <div class="split-preview-heading">
+          <span class="split-preview-eyebrow">PRATINJAU RANGE</span>
+          <h2 id="splitPreviewTitle">Pratinjau halaman</h2>
+          <span class="split-preview-subtitle" id="splitPreviewSubtitle"></span>
+        </div>
+        <button type="button" class="split-preview-close" id="splitPreviewClose" aria-label="Tutup pratinjau">×</button>
+      </header>
+      <div class="split-preview-stage" id="splitPreviewStage">
+        <canvas id="splitPreviewCanvas" aria-label="Pratinjau halaman PDF"></canvas>
+        <div class="split-preview-loading" id="splitPreviewLoading" hidden><span class="button-spinner" aria-hidden="true"></span><span>Memuat halaman…</span></div>
+      </div>
+      <footer class="split-preview-foot">
+        <div class="split-preview-nav">
+          <button type="button" class="button-quiet" id="splitPreviewPrev" disabled>← Sebelumnya</button>
+          <button type="button" class="button-quiet" id="splitPreviewNext" disabled>Berikutnya →</button>
+        </div>
+        <div class="split-preview-status" id="splitPreviewStatus" role="status" aria-live="polite"></div>
+        <button type="button" class="button-primary split-preview-done" id="splitPreviewDone"><span>Tutup</span></button>
+      </footer>
+    </section>
+  </div>
+  <div class="split-dialog-backdrop" id="splitBulkDialog" aria-hidden="true">
+    <section class="split-dialog" role="dialog" aria-modal="true" aria-labelledby="splitBulkTitle" aria-describedby="splitBulkCopy" tabindex="-1">
+      <button type="button" class="split-dialog-close" id="splitBulkClose" aria-label="Tutup dialog">×</button>
+      <span class="split-dialog-eyebrow">BULK NAMING</span>
+      <h2 id="splitBulkTitle">Ubah Nama Massal</h2>
+      <p id="splitBulkCopy" class="split-dialog-copy">Pola hanya diterapkan pada file yang dicentang. File lain tidak ikut berubah.</p>
+      <label class="field-label" for="splitBulkPattern">Pola nama file</label>
+      <div class="split-template-input-row">
+        <input id="splitBulkPattern" class="text-field split-template-input" type="text" maxlength="120" placeholder="laporan-{n}-{start}-{end}" autocomplete="off" spellcheck="false">
+        <span class="split-ext-badge">.pdf</span>
+      </div>
+      <div class="split-token-chips" aria-label="Token pola nama massal">
+        <button type="button" class="split-token-chip" data-bulk-token="{n}" title="Nomor urut file terpilih mulai dari nilai awal"><code>{n}</code><span>Nomor urut</span></button>
+        <button type="button" class="split-token-chip" data-bulk-token="{start}" title="Nomor halaman awal range"><code>{start}</code><span>Halaman awal</span></button>
+        <button type="button" class="split-token-chip" data-bulk-token="{end}" title="Nomor halaman akhir range"><code>{end}</code><span>Halaman akhir</span></button>
+      </div>
+      <label class="field-label split-bulk-start-label" for="splitBulkStart">Mulai <code>{n}</code> dari</label>
+      <input id="splitBulkStart" class="text-field split-bulk-start" type="number" min="1" step="1" value="1" inputmode="numeric">
+      <div class="split-bulk-preview-head"><span>Pratinjau perubahan</span><span id="splitBulkCount">0 file dipilih</span></div>
+      <div class="split-bulk-preview" id="splitBulkPreview" role="list"></div>
+      <p class="split-dialog-error" id="splitBulkError" role="alert" hidden></p>
+      <div class="split-dialog-actions">
+        <button type="button" class="button-quiet" id="splitBulkCancel">Batal</button>
+        <button type="button" class="button-primary" id="splitBulkApply" disabled><span>Terapkan ke file terpilih</span><span>✓</span></button>
+      </div>
+    </section>
+  </div>
   <div class="modal-backdrop" id="toolModal" aria-hidden="true"><section class="tool-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Tutup">×</button><div class="modal-top-icon" id="modalIcon"></div><div class="modal-eyebrow" id="modalEyebrow">ALAT PDF</div><h2 id="modalTitle">Pisah PDF</h2><p class="modal-description" id="modalDescription"></p><div class="modal-content" id="modalContent"></div><div class="modal-progress" id="modalProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-hidden="true"><div class="modal-progress-fill" id="modalProgressFill"></div></div><div class="modal-progress-label" id="modalProgressLabel" aria-live="polite"></div><div class="modal-error" id="modalError" role="alert"></div><div class="modal-actions"><button class="button-quiet" id="modalCancel">Batal</button><button class="button-primary" id="modalAction"><span>Mulai proses</span><span>↗</span></button></div><div class="modal-privacy"><span data-icon="shield"></span>Proses aman, file tidak pernah meninggalkan perangkat Anda</div></section></div>
   <div class="doc-confirm-backdrop backup-history-backdrop" id="backupHistory" aria-hidden="true">
     <section class="doc-confirm backup-history" role="dialog" aria-modal="true" aria-labelledby="backupHistoryTitle" aria-describedby="backupHistoryCopy">
@@ -962,6 +1013,6 @@
   <script src="vendor/pdf.min.js"></script>
   <script src="vendor/fflate.js"></script>
   <script src="vendor/sql-wasm.js"></script>
-  <script src="app.js?v=96"></script>
+  <script src="app.js?v=97"></script>
 </body>
 </html>
